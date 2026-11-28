@@ -30,9 +30,14 @@ try {
   // sin .env: puede que las variables ya vengan del entorno
 }
 
-// La API ya exige login (Fase 5), pero sigue escuchando solo en este equipo, no en toda la red: el
-// acceso desde fuera lo dará el despliegue (Fase 7), con HTTPS.
-const HOST = '127.0.0.1';
+// La API exige login (Fase 5). Hoy escucha solo en este equipo (127.0.0.1), pero dentro de un
+// contenedor eso la haría inalcanzable para el resto del compose.
+// HOST se configura por entorno; por defecto 127.0.0.1 (seguro por defecto). Si viene vacía el
+// servidor no arranca: Node interpretaría '' como "todas las interfaces" y abriría la API a la red.
+const HOST = (process.env.HOST ?? '127.0.0.1').trim();
+if (HOST === '') {
+  throw new Error('HOST must not be empty (leave it unset to use 127.0.0.1)');
+}
 const port = Number(process.env.PORT ?? 3000);
 if (!Number.isInteger(port) || port < 1 || port > 65_535) {
   throw new Error('PORT must be an integer between 1 and 65535');
