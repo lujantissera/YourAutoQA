@@ -1,0 +1,6 @@
+# Caddy hace de "portero": recibe el tráfico de internet, gestiona el certificado HTTPS
+# automáticamente y lo reenvía al frontend. Next ya reenvía /api/* al backend por dentro,
+# así que Caddy solo necesita conocer un destino.
+{$DOMAIN} {
+	reverse_proxy frontend:3001
+}
