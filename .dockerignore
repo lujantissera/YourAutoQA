@@ -1,0 +1,18 @@
+# Lo que NO debe entrar al contexto de build de Docker. Menos archivos = build más rápido, y
+# sobre todo: los secretos nunca viajan dentro de una imagen.
+.git
+node_modules
+**/node_modules
+**/dist
+**/.next
+.env
+.env.*
+!.env.example
+context
+docs
+files
+files.zip
+.claude
+.agents
+*.md
+!README.md

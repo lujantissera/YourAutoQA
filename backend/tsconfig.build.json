@@ -1,0 +1,6 @@
+{
+  // Config SOLO para construir la imagen de producción (D-33): hereda todo de tsconfig.json
+  // y deja fuera lo que no debe viajar a producción (tests, contratos de tests y dobles).
+  "extends": "./tsconfig.json",
+  "exclude": ["src/**/*.test.ts", "src/**/*.contract.ts", "src/agent/testing"]
+}
