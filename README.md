@@ -11,7 +11,15 @@ Trabajo Final de Máster (TFM) del Máster de Desarrollo con IA de BIG school.
 | Aplicación desplegada    | **https://yourautoqa.app**                              |
 | Repositorio              | https://github.com/lujantissera/YourAutoQA              |
 | Slides de la presentación | https://docs.google.com/presentation/d/1xBTfULcoKl3C9MMVKQ60vRGuz1nHxkZr6ytvN41QhH0/edit?usp=sharing |
-| Vídeo explicativo        | PENDIENTE                                               |
+| Vídeo explicativo        | En 3 partes, ver [Vídeo](#vídeo)                        |
+
+## Vídeo
+
+La explicación del proyecto, con captura de pantalla, está dividida en **tres partes consecutivas** (la herramienta de grabación limita cada vídeo a 5 minutos). Se ven en este orden:
+
+1. [Parte 1](https://www.loom.com/share/bbebc90dcf744f8c995bc4860d5f20d0)
+2. [Parte 2](https://www.loom.com/share/f5f6b9b3bd164cb2aeb136677e2e4635)
+3. [Parte 3](https://www.loom.com/share/e57d41e7d25b434d81adf7ed800c1ff8)
 
 ## Usuario y contraseña de prueba
 
