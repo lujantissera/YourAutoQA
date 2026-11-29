@@ -4,6 +4,8 @@ import type { ExternalProfile } from './user.js';
 export interface InitialRoleConfig {
   /** Correos en minúsculas (ADMIN_EMAILS). */
   adminEmails: readonly string[];
+  /** Rol de quien entra por primera vez (DEFAULT_NEW_USER_ROLE, D-73). Si falta, `Pending` (D-64). */
+  defaultRole?: Role;
 }
 
 // Qué rol recibe alguien que entra por PRIMERA vez. Solo se usa al crear el usuario: después
@@ -16,5 +18,5 @@ export function resolveInitialRole(profile: ExternalProfile, config: InitialRole
   const email = profile.email.trim().toLowerCase();
   // Un email vacío (el usuario lo oculta en Atlassian) nunca coincide, aunque la lista lleve un vacío.
   if (email !== '' && config.adminEmails.includes(email)) return 'Admin';
-  return DEFAULT_ROLE;
+  return config.defaultRole ?? DEFAULT_ROLE;
 }

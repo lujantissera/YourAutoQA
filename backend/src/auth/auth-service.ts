@@ -11,6 +11,7 @@ export interface AuthServiceDeps {
   atlassian: AtlassianOAuthPort;
   sessionTtlHours: number;
   adminEmails: readonly string[];
+  defaultRole?: Role;
   now?: () => Date;
 }
 
@@ -39,7 +40,10 @@ export class AuthService {
     const profile = await this.deps.atlassian.fetchProfile(code);
     const user = await this.deps.repository.upsertUser(
       profile,
-      resolveInitialRole(profile, { adminEmails: this.deps.adminEmails }),
+      resolveInitialRole(profile, {
+        adminEmails: this.deps.adminEmails,
+        defaultRole: this.deps.defaultRole,
+      }),
     );
 
     const token = generateSessionToken();
