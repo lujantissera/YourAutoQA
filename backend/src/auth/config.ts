@@ -1,3 +1,5 @@
+import { DEFAULT_ROLE, isRole, type Role } from './roles.js';
+
 export interface AuthConfig {
   clientId: string;
   clientSecret: string;
@@ -5,6 +7,8 @@ export interface AuthConfig {
   sessionTtlHours: number;
   /** Correos (en minúsculas) que entran como Admin la primera vez. Ver initial-role.ts. */
   adminEmails: string[];
+  /** Rol de los usuarios nuevos (D-73). `Pending` salvo que se configure; nunca `Admin`. */
+  defaultNewUserRole: Role;
   /** true en producción (HTTPS): la cookie solo viaja por conexión cifrada. */
   cookieSecure: boolean;
 }
@@ -26,6 +30,14 @@ export function loadAuthConfig(env: Record<string, string | undefined>): AuthCon
     throw new Error('SESSION_TTL_HOURS must be a positive number');
   }
 
+  // Admin queda fuera a propósito: un descuido en esta variable no puede convertir en Admin a
+  // cualquiera que tenga una cuenta de Atlassian. Los Admin salen solo de ADMIN_EMAILS.
+  const roleText = env.DEFAULT_NEW_USER_ROLE?.trim();
+  const defaultNewUserRole = roleText ? roleText : DEFAULT_ROLE;
+  if (!isRole(defaultNewUserRole) || defaultNewUserRole === 'Admin') {
+    throw new Error('DEFAULT_NEW_USER_ROLE must be Pending, QA Controller or QA Executer');
+  }
+
   return {
     clientId: required('ATLASSIAN_CLIENT_ID'),
     clientSecret: required('ATLASSIAN_CLIENT_SECRET'),
@@ -35,6 +47,7 @@ export function loadAuthConfig(env: Record<string, string | undefined>): AuthCon
       .split(',')
       .map((email) => email.trim().toLowerCase())
       .filter((email) => email !== ''),
+    defaultNewUserRole,
     cookieSecure: env.COOKIE_SECURE?.trim() === 'true',
   };
 }

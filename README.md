@@ -10,23 +10,19 @@ Trabajo Final de Máster (TFM) del Máster de Desarrollo con IA de BIG school.
 | ------------------------ | ------------------------------------------------------- |
 | Aplicación desplegada    | **https://yourautoqa.app**                              |
 | Repositorio              | https://github.com/lujantissera/YourAutoQA              |
-| Slides de la presentación | PENDIENTE                                              |
+| Slides de la presentación | https://docs.google.com/presentation/d/1xBTfULcoKl3C9MMVKQ60vRGuz1nHxkZr6ytvN41QhH0/edit?usp=sharing |
 | Vídeo explicativo        | PENDIENTE                                               |
 
 ## Usuario y contraseña de prueba
 
-La aplicación exige iniciar sesión con una cuenta de **Atlassian**. Para la corrección hay una cuenta dedicada, que no tiene relación con ninguna cuenta personal:
+La aplicación exige iniciar sesión con una cuenta de **Atlassian**. Atlassian pide un **código de verificación por correo** cuando detecta un navegador o dispositivo nuevo, y ese paso no se puede desactivar. Por eso no se entrega una cuenta compartida (el código le llegaría a su dueña): **usa tu propia cuenta de Atlassian**, que es gratuita en https://id.atlassian.com/signup, y el código te llegará a ti.
 
-|            |                                              |
-| ---------- | -------------------------------------------- |
-| Usuario    | `tisseramlujan+CorreccionTFM@gmail.com`      |
-| Contraseña | `correccionTFM`             |
-| Rol en la app | **QA Controller** (crea tests y responde al agente; no administra usuarios) |
+Durante la corrección, el servidor está en **modo evaluación** ([D-73](context/04-decisiones.md)): quien entra por primera vez recibe directamente el rol **QA Controller** (crea tests y responde al agente; no administra usuarios), sin esperar a que nadie lo apruebe. Fuera de la corrección ese modo se apaga y los usuarios nuevos quedan pendientes de aprobación.
 
 **Cómo probarla:**
 
 1. Abre https://yourautoqa.app y pulsa **Iniciar sesión con Atlassian**.
-2. Entra con el usuario y la contraseña de arriba y acepta el permiso de Atlassian.
+2. Entra con tu cuenta de Atlassian (introduce el código que te llegue por correo) y acepta el permiso.
 3. Ve a **Crear test**, escribe una clave de historia de Jira (por ejemplo `YAQ-1`) y pulsa **Generar test**.
 4. En **Control de tests** verás el progreso en directo: cada intento, el código generado y el resultado.
 

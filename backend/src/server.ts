@@ -93,6 +93,7 @@ const authService = new AuthService({
   atlassian: new AtlassianOAuth(authConfig),
   sessionTtlHours: authConfig.sessionTtlHours,
   adminEmails: authConfig.adminEmails,
+  defaultRole: authConfig.defaultNewUserRole,
 });
 
 createApp({

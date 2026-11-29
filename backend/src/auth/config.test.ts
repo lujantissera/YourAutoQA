@@ -15,8 +15,23 @@ describe('loadAuthConfig', () => {
       redirectUri: 'http://localhost:3001/api/auth/callback',
       sessionTtlHours: 12,
       adminEmails: [],
+      defaultNewUserRole: 'Pending',
       cookieSecure: false,
     });
+  });
+
+  it('DEFAULT_NEW_USER_ROLE fija el rol de los usuarios nuevos (D-73)', () => {
+    const config = loadAuthConfig({ ...base, DEFAULT_NEW_USER_ROLE: ' QA Controller ' });
+    expect(config.defaultNewUserRole).toBe('QA Controller');
+  });
+
+  it('DEFAULT_NEW_USER_ROLE rechaza roles inventados y Admin', () => {
+    expect(() => loadAuthConfig({ ...base, DEFAULT_NEW_USER_ROLE: 'Superuser' })).toThrow(
+      'DEFAULT_NEW_USER_ROLE',
+    );
+    expect(() => loadAuthConfig({ ...base, DEFAULT_NEW_USER_ROLE: 'Admin' })).toThrow(
+      'DEFAULT_NEW_USER_ROLE',
+    );
   });
 
   it.each(['ATLASSIAN_CLIENT_ID', 'ATLASSIAN_CLIENT_SECRET', 'ATLASSIAN_REDIRECT_URI'])(
