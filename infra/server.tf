@@ -14,6 +14,13 @@ resource "hcloud_server" "main" {
   # servidor (y su IP cambiaría); user_data solo se lee al crearse.
   user_data = file("${path.module}/cloud-init.yaml")
 
+  # cloud-init solo se ejecuta al CREAR el servidor. Sin esto, cada cambio en cloud-init.yaml haría
+  # que Terraform quisiera destruir y recrear la máquina (y perder datos e IP). Los cambios en ese
+  # archivo valen para servidores NUEVOS; en el actual se aplican a mano.
+  lifecycle {
+    ignore_changes = [user_data]
+  }
+
   public_net {
     ipv4_enabled = true
     ipv6_enabled = true

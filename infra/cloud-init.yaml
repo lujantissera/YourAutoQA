@@ -9,6 +9,13 @@ write_files:
       PasswordAuthentication no
       PermitRootLogin prohibit-password
 
+  # Limpieza de carpetas de trabajo viejas. El runner (pwuser, uid 1001) crea ficheros que el
+  # backend (uid 1000) no puede borrar, así que lo hace root desde el host: cada 30 minutos borra
+  # lo que tenga más de una hora (un job dura como mucho unos minutos).
+  - path: /etc/cron.d/yaqa-work-cleanup
+    content: |
+      */30 * * * * root find /srv/yaqa-work -mindepth 1 -maxdepth 1 -mmin +60 -exec rm -rf {} +
+
 runcmd:
   - systemctl restart ssh
   # Script oficial de Docker: instala el motor, el plugin de compose y crea el grupo `docker`.
