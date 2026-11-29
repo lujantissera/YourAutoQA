@@ -15,14 +15,32 @@ Trabajo Final de Máster (TFM) del Máster de Desarrollo con IA de BIG school.
 
 ## Usuario y contraseña de prueba
 
-La aplicación exige iniciar sesión con una cuenta de **Atlassian**. Atlassian pide un **código de verificación por correo** cuando detecta un navegador o dispositivo nuevo, y ese paso no se puede desactivar. Por eso no se entrega una cuenta compartida (el código le llegaría a su dueña): **usa tu propia cuenta de Atlassian**, que es gratuita en https://id.atlassian.com/signup, y el código te llegará a ti.
+La aplicación exige iniciar sesión con una cuenta de **Atlassian**. Hay dos formas de entrar:
 
-Durante la corrección, el servidor está en **modo evaluación** ([D-73](context/04-decisiones.md)): quien entra por primera vez recibe directamente el rol **QA Controller** (crea tests y responde al agente; no administra usuarios), sin esperar a que nadie lo apruebe. Fuera de la corrección ese modo se apaga y los usuarios nuevos quedan pendientes de aprobación.
+### Opción 1: cuenta de prueba (la más rápida)
+
+|            |                                                                  |
+| ---------- | ---------------------------------------------------------------- |
+| Usuario    | `tisseramlujan+PruebaProfesor@gmail.com`                         |
+| Contraseña | `correccionTFM`                                 |
+| Rol        | **QA Controller** (crea tests y responde al agente; no administra usuarios) |
+
+Se recomienta primero iniciar sesion en esta cuenta de atlassian y luego abrir la app
+
+Atlassian puede pedir un **código de verificación por correo** cuando detecta un navegador o dispositivo nuevo, y ese paso no se puede desactivar. El código llega al correo de la autora. Si te lo pide, escribe a **tisseramlujan@gmail.com** y se te enviará el código.
+
+### Opción 2: tu propia cuenta de Atlassian
+
+Crea una cuenta gratuita en https://id.atlassian.com/signup (el código de verificación te llegará a ti). La cuenta necesita tener acceso a **algún sitio de Atlassian** (por ejemplo, un Jira gratuito). Si no lo tiene, Atlassian muestra «Access denied: This app requires access to a User identity site» y no deja entrar; en ese caso usa la opción 1.
+
+### Modo evaluación
+
+Durante la corrección, el servidor está en **modo evaluación** ([D-73](context/04-decisiones.md)): quien entra por primera vez recibe directamente el rol **QA Controller**, sin esperar a que nadie lo apruebe. Fuera de la corrección ese modo se apaga y los usuarios nuevos quedan pendientes de aprobación.
 
 **Cómo probarla:**
 
 1. Abre https://yourautoqa.app y pulsa **Iniciar sesión con Atlassian**.
-2. Entra con tu cuenta de Atlassian (introduce el código que te llegue por correo) y acepta el permiso.
+2. Entra con la cuenta de prueba (o con la tuya) y acepta el permiso de Atlassian.
 3. Ve a **Crear test**, escribe una clave de historia de Jira (por ejemplo `YAQ-1`) y pulsa **Generar test**.
 4. En **Control de tests** verás el progreso en directo: cada intento, el código generado y el resultado.
 
