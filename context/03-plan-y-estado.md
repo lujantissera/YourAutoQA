@@ -19,7 +19,7 @@
 | 4 | Frontend: Creación, Control, chat de clarificación, Administración | 2–3 | 🔄 en curso (rama `feature/rnf-4-frontend`; falta Administración, D-48 a D-52) |
 | 5 | Auth (Atlassian OAuth) y roles | 1–2 | ✅ hecho (PR 12 y 13 fusionadas en `main`, 2026-11-27; D-53 a D-61) |
 | 6 | CI/CD con GitHub Actions + calidad | 1–2 | 🔄 CI hecho en la rama `feature/rnf-6-admin-ci` (D-63); falta verlo pasar en GitHub, hacerlo obligatorio en `main` y el CD (Fase 7) |
-| 7 | Infraestructura AWS con Terraform (6 bloques: ECR → RDS → Secrets → IAM → ECS/Fargate → CD) | 3–4 | ⬜ |
+| 7 | Infraestructura con Terraform. **Cambio (D-66, D-67): servidor Hetzner con Docker Compose en lugar de AWS/Fargate** | 3–4 | ✅ Desplegado el 2026-11-29 (`v0.1.0`, PR #18). Pendiente: dominio propio y CD (ver "Abiertas" de `04-decisiones.md`) |
 | 8 | RAG (opcional según tiempo) | — | ⬜ |
 | 9 | Memoria del TFM (transversal, en paralelo a todas) | — | 🔁 continuo |
 | 10 | **(Futura, tras producción)** Ofrecerlo a otras empresas: un despliegue por empresa o SaaS multiempresa (D-44); incluye guía de administración para conectar su Atlassian. **Decidido (2026-11-26): se hará SaaS multiempresa cuando todo lo demás esté terminado.** Implica sustituir `ADMIN_EMAILS` (del despliegue, D-60) por "quien registra la empresa es su Admin", una tabla de organizaciones y aislar los datos por empresa | — | ⬜ |
