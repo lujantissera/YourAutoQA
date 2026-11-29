@@ -143,3 +143,79 @@ El perfil se puede editar y guardar correctamente.
 ```
 
 > Esperado: el agente debe **pausar y preguntar** (qué datos, dónde está el perfil) y, al decirle que la tienda no tiene perfil, terminar en `fail` explicando por qué (D-40 y D-42). Si genera un test inventando pantallas, es un hallazgo para la memoria.
+
+---
+
+## Historias para probar el chat con el agente (creadas en Jira el 2026-11-28: YAQ-13 a YAQ-16)
+
+Cuatro historias que obligan al agente a **preguntar** antes de poder generar o corregir el test. Las cuatro usan Sauce Demo.
+
+## 9. (YAQ-13) Cupón de descuento (dato inventado y función inexistente)
+
+**Resumen:** Aplicar un cupón de descuento en la compra
+
+**Descripción:**
+```
+Sistema: https://www.saucedemo.com
+
+Como cliente quiero aplicar un cupón de descuento al pagar para gastar menos.
+
+Criterios de aceptación:
+Dado que tengo productos en el carrito
+Cuando introduzco mi cupón en el checkout
+Entonces el total se reduce según el descuento del cupón
+```
+
+> Esperado: pregunta por el código del cupón, el porcentaje y las credenciales. Si respondes con datos, debe terminar en `fail` explicando que Sauce Demo no tiene cupones.
+
+## 10. (YAQ-14) Historial de pedidos (pantalla que no existe)
+
+**Resumen:** Ver el historial de mis pedidos
+
+**Descripción:**
+```
+Sistema: https://www.saucedemo.com
+
+Como cliente quiero consultar mis pedidos anteriores para repetir una compra.
+
+Criterios de aceptación:
+Dado que he iniciado sesión
+Cuando abro la sección de mis pedidos
+Entonces veo la lista de pedidos anteriores con su fecha y su importe
+```
+
+> Esperado: pregunta por el usuario y dónde está la sección de pedidos. Sauce Demo no la tiene.
+
+## 11. (YAQ-15) Login sin credenciales (falta el dato)
+
+**Resumen:** Iniciar sesión como cliente registrado
+
+**Descripción:**
+```
+Sistema: https://www.saucedemo.com
+
+Como cliente registrado quiero iniciar sesión con mi cuenta para acceder a la tienda.
+
+Criterios de aceptación:
+Dado que tengo una cuenta de cliente
+Cuando introduzco mi usuario y mi contraseña en el login
+Entonces accedo al catálogo de productos
+```
+
+> Esperado: pregunta por el usuario y la contraseña. Responde `standard_user` / `secret_sauce` y debe llegar a `done`. Es el caso feliz del chat.
+
+## 12. (YAQ-16) Filtrar según preferencias (criterio vago)
+
+**Resumen:** Filtrar productos según mis preferencias
+
+**Descripción:**
+```
+Sistema: https://www.saucedemo.com (usuario standard_user, contraseña secret_sauce)
+
+Como cliente quiero filtrar el catálogo para ver solo lo que me interesa.
+
+Criterios de aceptación:
+El filtrado funciona correctamente y muestra los productos adecuados.
+```
+
+> Esperado: pregunta por qué filtro y qué resultado se espera. Responde "ordenar por precio de menor a mayor" para ver que continúa.
