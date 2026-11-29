@@ -1,9 +1,10 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RunnerUnavailableError, type RunnerPort, type RunResult } from '../agent/ports.js';
+import { removeWorkDir } from './cleanup.js';
 import { buildDockerRunArgs, type DockerRunOptions } from './docker-args.js';
 import { dockerItselfFailed, isPassingRun } from './robot-summary.js';
 
@@ -24,7 +25,7 @@ export class DockerRunner implements RunnerPort {
       await writeFile(join(workDir, 'test.robot'), robotCode, 'utf8');
       return await this.execute(containerName, workDir, timeoutSeconds);
     } finally {
-      await rm(workDir, { recursive: true, force: true });
+      await removeWorkDir(workDir);
     }
   }
 

@@ -11,6 +11,8 @@
     "test:integration": "vitest run integration",
     "try-agent": "tsx scripts/try-agent.ts",
     "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
     "migrate": "tsx src/db/migrate-cli.ts"
   },
   "devDependencies": {

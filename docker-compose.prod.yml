@@ -1,0 +1,86 @@
+# Stack de PRODUCCIÓN de YourAutoQA: Postgres + backend + frontend + Caddy (HTTPS).
+# Se arranca con:  docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+# Las variables (${...}) y los secretos salen de .env.prod, que NUNCA se commitea.
+#
+# Solo Caddy publica puertos (80 y 443). Postgres, backend y frontend viven en la red interna
+# del compose: desde internet no se ven.
+
+# Nombre propio de proyecto: sin esto Compose usaría el de la carpeta (`yourautoqa`) y compartiría
+# volúmenes (y la base de datos) con el compose de desarrollo.
+name: yourautoqa-prod
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: youautoqa
+      # `:?mensaje` hace que Compose se niegue a arrancar si falta (en vez de usar una cadena vacía).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in .env.prod}
+      POSTGRES_DB: youautoqa
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U youautoqa -d youautoqa']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    # Todos los secretos y límites (OpenAI, Atlassian, MAX_ATTEMPTS...) vienen de .env.prod.
+    env_file: .env.prod
+    environment:
+      # Dentro del contenedor hay que escuchar en todas las interfaces, o Caddy/el frontend no llegan.
+      HOST: 0.0.0.0
+      PORT: '3000'
+      # "postgres" es el nombre del servicio: Docker lo resuelve por DNS dentro de la red del compose.
+      DATABASE_URL: postgres://youautoqa:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/youautoqa
+      COOKIE_SECURE: 'true'
+      TMPDIR: /srv/yaqa-work
+    volumes:
+      # El backend lanza el runner con `docker run` hablando con el Docker de la MÁQUINA por este
+      # socket. OJO: equivale a dar root sobre la máquina (se documenta en 04-decisiones.md).
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /srv/yaqa-work:/srv/yaqa-work
+    # El usuario `node` del contenedor necesita pertenecer al grupo `docker` de la máquina para
+    # poder usar el socket. El GID cambia de una máquina a otra: se lee con `getent group docker`.
+    group_add:
+      - '${DOCKER_GID:?DOCKER_GID is required (run: getent group docker)}'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        # Los rewrites de Next se fijan al compilar: por eso es un argumento de build.
+        BACKEND_URL: http://backend:3000
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      # Dominio público (p. ej. 203-0-113-10.sslip.io). Caddy pide solo el certificado HTTPS.
+      DOMAIN: ${DOMAIN:?DOMAIN is required (e.g. 203-0-113-10.sslip.io)}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Guarda los certificados: sin esto se pedirían de nuevo en cada reinicio (y Let's Encrypt limita).
+      - caddy-data:/data
+    depends_on:
+      - frontend
+
+volumes:
+  postgres-data:
+  caddy-data:
