@@ -1,4 +1,4 @@
-import { LoginCard } from '../../components/login-card';
+import { LoginCard } from '../../../components/login-card';
 
 // En Next 16 `searchParams` es una promesa. El código de error lo pone el backend al volver de
 // Atlassian (por ejemplo /login?error=cancelled).

@@ -47,8 +47,26 @@ export function loginErrorMessage(code: string | undefined): string | null {
   return code !== undefined && Object.hasOwn(LOGIN_ERRORS, code) ? LOGIN_ERRORS[code]! : null;
 }
 
-// La regla de proxy.ts: ¿hay que mandar esta pantalla al login? Solo mira si existe la cookie de
-// sesión (no puede validarla: eso lo hace el backend). Sirve para no enseñar ni un destello de
-// contenido privado a quien claramente no ha entrado.
-export const needsLogin = (pathname: string, hasSessionCookie: boolean): boolean =>
-  !hasSessionCookie && pathname !== '/login';
+// Pantallas que se pueden abrir sin haber entrado. Se comparan enteras (o como carpeta: "/demo/x"),
+// nunca por el principio del nombre, para que "/login-secreto" no cuele como pública.
+const PUBLIC_PATHS = ['/login'];
+
+// Dónde está la portada pública. Es una ruta interna: las personas visitantes la ven en "/"
+// (proxy.ts reescribe la URL, no redirige), y por eso aquí NO es pública a mano.
+export const LANDING_PATH = '/portada';
+
+export type RouteAccess = 'allow' | 'login' | 'landing';
+
+// La regla de proxy.ts: ¿qué hacemos con esta pantalla? Solo mira si existe la cookie de sesión
+// (no puede validarla: eso lo hace el backend). Sirve para no enseñar ni un destello de contenido
+// privado a quien claramente no ha entrado.
+//   allow   → seguir (hay sesión, o la pantalla es pública)
+//   landing → es la raíz y no hay sesión: enseñar la portada
+//   login   → pantalla privada sin sesión: mandar a /login
+export function routeAccess(pathname: string, hasSessionCookie: boolean): RouteAccess {
+  if (PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))) {
+    return 'allow';
+  }
+  if (hasSessionCookie) return 'allow';
+  return pathname === '/' ? 'landing' : 'login';
+}

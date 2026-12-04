@@ -74,3 +74,4 @@ youautoqa/
 | Decisiones tomadas y pendientes | `context/04-decisiones.md` |
 | Convenciones de código, git, testing y seguridad | `context/05-convenciones.md` |
 | User Stories y criterios de aceptación | `context/06-user-stories.md` |
+| Plan de la v0.2 (SaaS multiempresa, piloto Gamma, landing/demo, RAG) | `context/07-plan-v0.2-saas.md` |

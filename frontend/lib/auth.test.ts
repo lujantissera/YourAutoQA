@@ -5,8 +5,8 @@ import {
   hasPermission,
   loginErrorMessage,
   logout,
-  needsLogin,
   roleLabel,
+  routeAccess,
 } from './auth';
 
 const jsonResponse = (body: unknown, status = 200) =>
@@ -91,15 +91,33 @@ describe('loginErrorMessage', () => {
   });
 });
 
-describe('needsLogin (la puerta de proxy.ts, US-01.1)', () => {
-  it('sin cookie de sesión, cualquier pantalla menos /login lleva al login', () => {
-    expect(needsLogin('/', false)).toBe(true);
-    expect(needsLogin('/jobs/abc', false)).toBe(true);
-    expect(needsLogin('/login', false)).toBe(false);
+describe('routeAccess (la puerta de proxy.ts, US-01.1)', () => {
+  it('sin cookie de sesión, la raíz enseña la portada pública (en la misma URL)', () => {
+    expect(routeAccess('/', false)).toBe('landing');
   });
 
-  it('con cookie de sesión se deja pasar (el backend comprueba que sea válida)', () => {
-    expect(needsLogin('/', true)).toBe(false);
-    expect(needsLogin('/jobs/abc', true)).toBe(false);
+  it('sin cookie de sesión, el resto de pantallas privadas lleva al login', () => {
+    expect(routeAccess('/jobs/abc', false)).toBe('login');
+    expect(routeAccess('/admin', false)).toBe('login');
+    expect(routeAccess('/crear', false)).toBe('login');
+  });
+
+  it('/login es pública, con o sin cookie', () => {
+    expect(routeAccess('/login', false)).toBe('allow');
+    expect(routeAccess('/login', true)).toBe('allow');
+  });
+
+  it('una ruta solo es pública si coincide entera, no por el principio del nombre', () => {
+    expect(routeAccess('/login-secreto', false)).toBe('login');
+    expect(routeAccess('/loginx/abc', false)).toBe('login');
+  });
+
+  it('la ruta interna de la portada no se puede abrir a mano: sin sesión va al login', () => {
+    expect(routeAccess('/portada', false)).toBe('login');
+  });
+
+  it('con cookie de sesión se deja pasar todo (el backend comprueba que sea válida)', () => {
+    expect(routeAccess('/', true)).toBe('allow');
+    expect(routeAccess('/jobs/abc', true)).toBe('allow');
   });
 });
