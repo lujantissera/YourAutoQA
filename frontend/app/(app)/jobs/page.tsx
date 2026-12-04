@@ -1,4 +1,4 @@
-import { JobsControl } from '../../components/jobs-control';
+import { JobsControl } from '../../../components/jobs-control';
 
 export default function JobsPage() {
   return (

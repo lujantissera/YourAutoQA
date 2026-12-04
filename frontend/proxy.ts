@@ -1,15 +1,23 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { needsLogin } from './lib/auth';
+import { LANDING_PATH, routeAccess } from './lib/auth';
 
 // Nombre de la cookie de sesión que pone el backend (http/cookies.ts).
 const SESSION_COOKIE = 'yaqa_session';
 
-// Se ejecuta ANTES de pintar cada pantalla: sin cookie de sesión manda a /login (US-01.1) sin
-// enseñar nada. Solo comprueba que la cookie exista; si fuera falsa o hubiera caducado, el backend
-// responde 401 y AuthProvider lleva al login. (En Next 16 "middleware" se llama "proxy".)
+// Se ejecuta ANTES de pintar cada pantalla (US-01.1). Solo comprueba que la cookie exista; si fuera
+// falsa o hubiera caducado, el backend responde 401 y AuthProvider lleva al login.
+// (En Next 16 "middleware" se llama "proxy".)
+//   - Sin cookie en "/"  → REESCRIBE a la portada: el navegador sigue viendo "/" pero Next sirve
+//     otra pantalla. (Un redirect cambiaría la URL y la portada no estaría en la raíz.)
+//   - Sin cookie en otra pantalla privada → REDIRIGE a /login.
 export function proxy(request: NextRequest) {
   const hasSession = request.cookies.has(SESSION_COOKIE);
-  if (needsLogin(request.nextUrl.pathname, hasSession)) {
+  const access = routeAccess(request.nextUrl.pathname, hasSession);
+
+  if (access === 'landing') {
+    return NextResponse.rewrite(new URL(LANDING_PATH, request.url));
+  }
+  if (access === 'login') {
     return NextResponse.redirect(new URL('/login', request.url));
   }
   return NextResponse.next();

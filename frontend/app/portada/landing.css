@@ -1,0 +1,519 @@
+/*
+ * Portada pública. Usa los mismos tokens de globals.css (D-52) para que entrar a la app no se sienta
+ * como cambiar de producto. Todas las clases llevan el prefijo "lp-" para no chocar con las del
+ * resto de la interfaz.
+ */
+
+html {
+  scroll-behavior: smooth;
+}
+
+.lp-wrap {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+/* ---------- Cabecera ---------- */
+.lp-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.lp-header-inner {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 3.75rem;
+}
+
+.lp-header nav {
+  display: none;
+  margin-left: auto;
+  gap: 1.5rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.lp-header nav a:hover {
+  color: var(--ink);
+}
+
+.lp-header .lp-button {
+  margin-left: auto;
+}
+
+@media (min-width: 48rem) {
+  .lp-header nav {
+    display: flex;
+  }
+
+  .lp-header .lp-button {
+    margin-left: 0;
+  }
+}
+
+/* ---------- Botones (son enlaces: llevan a otra pantalla) ---------- */
+.lp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.lp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.lp-button-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.lp-button-primary:hover {
+  background: color-mix(in srgb, var(--accent) 88%, white);
+}
+
+.lp-button-quiet:hover {
+  border-color: var(--muted);
+  background: var(--surface);
+}
+
+/* ---------- Hero ---------- */
+.lp-hero {
+  display: grid;
+  gap: 3rem;
+  padding-block: clamp(3rem, 8vw, 6.5rem);
+}
+
+.lp-hero h1 {
+  max-width: 15ch;
+  font-size: clamp(2.5rem, 6.4vw, 4.25rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.lp-lead {
+  max-width: 34rem;
+  margin: 1.5rem 0 2rem;
+  color: var(--muted);
+  font-size: clamp(1.0625rem, 2vw, 1.25rem);
+  line-height: 1.6;
+}
+
+@media (min-width: 64rem) {
+  .lp-hero {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 4rem;
+  }
+}
+
+/* ---------- El ciclo del agente (la animación del hero) ---------- */
+.lp-replay {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.lp-replay-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: 0.875rem;
+}
+
+.lp-replay-key {
+  padding: 0.1rem 0.5rem;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--accent);
+  font-family: var(--font-mono), monospace;
+  font-weight: 600;
+}
+
+.lp-story {
+  margin: 0;
+  padding: 1rem 1rem 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.lp-code {
+  margin: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.78rem;
+  line-height: 1.65;
+  overflow-x: auto;
+}
+
+.lp-code code {
+  font: inherit;
+}
+
+.lp-attempts {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0 1rem 1rem;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.lp-attempt {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.lp-attempt code {
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+  background: var(--bg);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.82em;
+}
+
+/* Estado = color + glifo + texto (nunca solo color, D-52). */
+.lp-cell {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 6px;
+  color: var(--on-solid);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.lp-attempt[data-result='fail'] .lp-cell {
+  background: var(--fail);
+}
+
+.lp-attempt[data-result='fix'] .lp-cell {
+  background: var(--wait);
+}
+
+.lp-attempt[data-result='pass'] .lp-cell {
+  background: var(--pass);
+}
+
+.lp-replay figcaption {
+  padding: 0.6rem 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* La única animación de la página: los pasos del ciclo aparecen en orden al cargar. */
+.lp-rise {
+  animation: lp-rise 0.55s ease-out both;
+  animation-delay: var(--d, 0s);
+}
+
+@keyframes lp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .lp-rise {
+    animation: none;
+  }
+}
+
+/* ---------- Secciones ---------- */
+.lp-section {
+  padding-block: clamp(3rem, 7vw, 5.5rem);
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 3.75rem;
+}
+
+.lp-section h2,
+.lp-closing h2 {
+  font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+  letter-spacing: -0.025em;
+}
+
+.lp-section-lead {
+  max-width: 38rem;
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
+}
+
+/* Los cuatro pasos SÍ son una secuencia, por eso van numerados y unidos por una línea. */
+.lp-steps {
+  display: grid;
+  gap: 2rem;
+  margin: 3rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.lp-step {
+  position: relative;
+  padding-top: 2.75rem;
+  border-top: 1px solid var(--line);
+  counter-increment: step;
+}
+
+.lp-step::before {
+  content: counter(step);
+  position: absolute;
+  top: -0.9rem;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--accent);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.lp-step h3 {
+  font-size: 1.1875rem;
+}
+
+.lp-step p {
+  margin: 0.6rem 0 0;
+  max-width: 28rem;
+  color: var(--muted);
+  font-size: 0.9688rem;
+}
+
+@media (min-width: 52rem) {
+  .lp-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2rem;
+  }
+}
+
+/* ---------- Pro ---------- */
+.lp-feature {
+  display: grid;
+  gap: 1.75rem;
+  padding-block: 2.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.lp-feature:first-of-type {
+  margin-top: 2.5rem;
+}
+
+.lp-feature h3 {
+  font-size: 1.375rem;
+}
+
+.lp-feature-copy p:not(.lp-status) {
+  margin: 0.7rem 0 0;
+  max-width: 34rem;
+  color: var(--muted);
+}
+
+.lp-status {
+  display: inline-block;
+  margin: 0 0 0.9rem;
+  padding: 0.15rem 0.7rem;
+  border: 1px solid currentcolor;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.lp-status[data-status='soon'] {
+  color: var(--wait);
+  border-style: dashed;
+}
+
+.lp-status[data-status='ready'] {
+  color: var(--pass);
+}
+
+@media (min-width: 64rem) {
+  .lp-feature {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: center;
+    gap: 4rem;
+  }
+}
+
+/* Mini-diagramas de flujo: una lista ordenada con una flecha entre nodo y nodo. */
+.lp-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-flow-node {
+  position: relative;
+  padding: 0.85rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* La flecha (vertical en pantallas estrechas). */
+.lp-flow-node + .lp-flow-node::before {
+  content: '';
+  position: absolute;
+  top: -1.4rem;
+  left: 50%;
+  width: 1px;
+  height: 1.4rem;
+  background: var(--line);
+}
+
+.lp-flow-node + .lp-flow-node::after {
+  content: '';
+  position: absolute;
+  top: -0.45rem;
+  left: calc(50% - 4px);
+  border: 4px solid transparent;
+  border-top: 6px solid var(--muted);
+  border-bottom: 0;
+}
+
+@media (min-width: 40rem) {
+  .lp-flow {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 1.5rem;
+  }
+
+  .lp-flow-node {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    place-items: center;
+  }
+
+  .lp-flow-node + .lp-flow-node::before {
+    top: 50%;
+    left: -1.5rem;
+    width: 1.5rem;
+    height: 1px;
+  }
+
+  .lp-flow-node + .lp-flow-node::after {
+    top: calc(50% - 4px);
+    left: -0.55rem;
+    border: 4px solid transparent;
+    border-left: 6px solid var(--muted);
+    border-right: 0;
+  }
+}
+
+/* ---------- Garantías ---------- */
+.lp-guarantees {
+  display: grid;
+  gap: 1.75rem 3rem;
+  margin: 2.5rem 0 0;
+}
+
+.lp-guarantees div {
+  padding-left: 1rem;
+  border-left: 2px solid var(--accent);
+}
+
+.lp-guarantees dt {
+  font-weight: 650;
+}
+
+.lp-guarantees dd {
+  margin: 0.3rem 0 0;
+  max-width: 28rem;
+  color: var(--muted);
+  font-size: 0.9688rem;
+}
+
+@media (min-width: 48rem) {
+  .lp-guarantees {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Cierre y pie ---------- */
+.lp-closing {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.lp-closing-inner {
+  display: grid;
+  gap: 1rem;
+  padding-block: clamp(3rem, 7vw, 5rem);
+}
+
+.lp-closing-inner p {
+  max-width: 34rem;
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  font-size: 1.0625rem;
+}
+
+.lp-footer {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.lp-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding-block: 1.5rem;
+}

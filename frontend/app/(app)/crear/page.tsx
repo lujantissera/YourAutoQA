@@ -1,4 +1,4 @@
-import { CreateTest } from '../../components/create-test';
+import { CreateTest } from '../../../components/create-test';
 
 export default function CreateTestPage() {
   return (
