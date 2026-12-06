@@ -9,6 +9,8 @@ import { loadAgentConfig } from './agent/config.js';
 import { AtlassianOAuth } from './auth/atlassian-oauth.js';
 import { AuthService } from './auth/auth-service.js';
 import { loadAuthConfig } from './auth/config.js';
+import { createGoogleOAuth } from './auth/google-oauth.js';
+import { createMicrosoftOAuth } from './auth/microsoft-oauth.js';
 import { PostgresAuthRepository } from './auth/postgres-auth-repository.js';
 import { buildGraph } from './agent/graph.js';
 import { loadDatabaseUrl } from './db/config.js';
@@ -90,7 +92,12 @@ if (interrupted > 0) {
 const authConfig = loadAuthConfig(process.env);
 const authService = new AuthService({
   repository: new PostgresAuthRepository(pool),
-  atlassian: new AtlassianOAuth(authConfig),
+  // Atlassian siempre; Google solo si están sus variables (si no, ni botón ni rutas: 404).
+  providers: {
+    atlassian: new AtlassianOAuth(authConfig),
+    ...(authConfig.google && { google: createGoogleOAuth(authConfig.google) }),
+    ...(authConfig.microsoft && { microsoft: createMicrosoftOAuth(authConfig.microsoft) }),
+  },
   sessionTtlHours: authConfig.sessionTtlHours,
   adminEmails: authConfig.adminEmails,
   defaultRole: authConfig.defaultNewUserRole,

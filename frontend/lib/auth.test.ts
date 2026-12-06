@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, setUnauthorizedHandler } from './api';
 import {
+  getProviders,
   getSession,
   hasPermission,
+  providerLabel,
+  providerLoginPath,
   loginErrorMessage,
   logout,
   roleLabel,
@@ -50,6 +53,42 @@ describe('getSession', () => {
       jsonResponse({ error: { code: 'internal_error', message: 'Internal server error.' } }, 500),
     );
     await expect(getSession()).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe('proveedores de login', () => {
+  it('getProviders devuelve los que el backend tiene configurados, en su orden', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ providers: ['atlassian', 'google'] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    expect(await getProviders()).toEqual(['atlassian', 'google']);
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/providers', { cache: 'no-store' });
+  });
+
+  it('getProviders descarta lo que no conoce: la interfaz nunca pinta un nombre que venga de fuera', async () => {
+    vi.stubGlobal('fetch', async () =>
+      jsonResponse({ providers: ['google', '<img src=x>', 'facebook', 42] }),
+    );
+    expect(await getProviders()).toEqual(['google']);
+  });
+
+  it('getProviders lanza ApiError si el servidor falla', async () => {
+    vi.stubGlobal('fetch', async () =>
+      jsonResponse({ error: { code: 'internal_error', message: 'Internal server error.' } }, 500),
+    );
+    await expect(getProviders()).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it('Atlassian conserva su ruta de siempre y el resto usa /api/auth/<proveedor>/login', () => {
+    expect(providerLoginPath('atlassian')).toBe('/api/auth/login');
+    expect(providerLoginPath('google')).toBe('/api/auth/google/login');
+    expect(providerLoginPath('microsoft')).toBe('/api/auth/microsoft/login');
+  });
+
+  it('cada proveedor tiene un nombre para mostrar', () => {
+    expect(providerLabel('atlassian')).toBe('Atlassian');
+    expect(providerLabel('google')).toBe('Google');
+    expect(providerLabel('microsoft')).toBe('Microsoft');
   });
 });
 

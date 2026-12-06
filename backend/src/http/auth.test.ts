@@ -6,7 +6,7 @@ import { FakeLlm, FakeRunner } from '../agent/testing/fakes.js';
 import { AuthService } from '../auth/auth-service.js';
 import { InMemoryAuthRepository } from '../auth/in-memory-auth-repository.js';
 import type { Role } from '../auth/roles.js';
-import { FakeAtlassian } from '../auth/testing/fakes.js';
+import { FakeAtlassian, FakeProvider } from '../auth/testing/fakes.js';
 import type { ExternalProfile } from '../auth/user.js';
 import { FakeJira } from '../jira/testing/fakes.js';
 import { InMemoryJobRepository } from '../jobs/in-memory-job-repository.js';
@@ -25,6 +25,7 @@ const profile = (id: string): ExternalProfile => ({
   provider: 'atlassian',
   providerAccountId: id,
   email: `${id}@x.com`,
+  emailVerified: true,
   displayName: id,
   avatarUrl: null,
 });
@@ -34,10 +35,16 @@ function setup(options: { cookieSecure?: boolean } = {}) {
   const jira = new FakeJira({ 'YAQ-1': story });
   const authService = new AuthService({
     repository,
-    atlassian: new FakeAtlassian({
-      'code-ana': profile('ana'),
-      'code-bob': profile('bob'),
-    }),
+    // Atlassian y Google configurados; Microsoft NO (para probar el proveedor no disponible).
+    providers: {
+      atlassian: new FakeAtlassian({
+        'code-ana': profile('ana'),
+        'code-bob': profile('bob'),
+      }),
+      google: new FakeProvider('google', {
+        'g-code-ana': { ...profile('g-ana'), provider: 'google' },
+      }),
+    },
     sessionTtlHours: 12,
     adminEmails: [],
   });
@@ -157,6 +164,95 @@ describe('login con Atlassian', () => {
       .query({ state: 's' })
       .set('Cookie', `${STATE_COOKIE}=s`);
     expect(res.headers.location).toBe('/login?error=failed');
+  });
+});
+
+describe('login con Google y lista de proveedores', () => {
+  it('GET /auth/providers lista los configurados (la pantalla de login pinta un botón por cada uno)', async () => {
+    const { app } = setup();
+    const res = await request(app).get('/auth/providers');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ providers: ['atlassian', 'google'] });
+  });
+
+  it('GET /auth/google/login redirige a Google y guarda el state en una cookie httpOnly', async () => {
+    const { app } = setup();
+    const res = await request(app).get('/auth/google/login');
+
+    expect(res.status).toBe(302);
+    const stateCookie = findCookie(res, STATE_COOKIE)!;
+    expect(stateCookie).toMatch(/HttpOnly/i);
+    expect(stateCookie).toMatch(/SameSite=Lax/i);
+    expect(res.headers.location).toBe(
+      `https://fake.google.test/authorize?state=${valueOf(stateCookie)}`,
+    );
+  });
+
+  it('el callback de Google con código y state correctos abre sesión y vuelve a la home', async () => {
+    const { app } = setup();
+    const res = await request(app)
+      .get('/auth/google/callback')
+      .query({ code: 'g-code-ana', state: 's' })
+      .set('Cookie', `${STATE_COOKIE}=s`);
+
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe('/');
+    expect(findCookie(res, SESSION_COOKIE)).toMatch(/HttpOnly/i);
+    expect(findCookie(res, STATE_COOKIE)).toMatch(/Max-Age=0|Expires=Thu, 01 Jan 1970/);
+  });
+
+  it('si el state no coincide el login con Google se rechaza y no hay sesión', async () => {
+    const { app } = setup();
+    const res = await request(app)
+      .get('/auth/google/callback')
+      .query({ code: 'g-code-ana', state: 'abc' })
+      .set('Cookie', `${STATE_COOKIE}=otro`);
+    expect(res.headers.location).toBe('/login?error=state');
+    expect(findCookie(res, SESSION_COOKIE)).toBeUndefined();
+  });
+
+  it('si el usuario cancela en Google vuelve al login con un aviso', async () => {
+    const { app } = setup();
+    const res = await request(app)
+      .get('/auth/google/callback')
+      .query({ error: 'access_denied', state: 's' })
+      .set('Cookie', `${STATE_COOKIE}=s`);
+    expect(res.headers.location).toBe('/login?error=cancelled');
+  });
+
+  it('un código que Google rechaza vuelve al login con un error genérico', async () => {
+    const { app } = setup();
+    const res = await request(app)
+      .get('/auth/google/callback')
+      .query({ code: 'code-malo', state: 's' })
+      .set('Cookie', `${STATE_COOKIE}=s`);
+    expect(res.headers.location).toBe('/login?error=failed');
+    expect(findCookie(res, SESSION_COOKIE)).toBeUndefined();
+  });
+
+  it('un código de Google no abre sesión por el callback de Atlassian', async () => {
+    const { app } = setup();
+    const res = await request(app)
+      .get('/auth/callback')
+      .query({ code: 'g-code-ana', state: 's' })
+      .set('Cookie', `${STATE_COOKIE}=s`);
+    expect(res.headers.location).toBe('/login?error=failed');
+    expect(findCookie(res, SESSION_COOKIE)).toBeUndefined();
+  });
+
+  it('un proveedor que existe pero no está configurado responde 404 provider_unavailable', async () => {
+    const { app } = setup();
+    const res = await request(app).get('/auth/microsoft/login');
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('provider_unavailable');
+    expect(findCookie(res, STATE_COOKIE)).toBeUndefined();
+  });
+
+  it('un proveedor que no existe también responde 404', async () => {
+    const { app } = setup();
+    const res = await request(app).get('/auth/facebook/login');
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('provider_unavailable');
   });
 });
 

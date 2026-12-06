@@ -47,6 +47,8 @@ describe('AtlassianOAuth', () => {
       provider: 'atlassian',
       providerAccountId: 'acc-1',
       email: 'a@x.com',
+      // Atlassian verifica el correo al crear la cuenta, así que ADMIN_EMAILS sigue funcionando.
+      emailVerified: true,
       displayName: 'Ana',
       avatarUrl: 'https://p/a.png',
     });

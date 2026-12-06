@@ -25,6 +25,7 @@ const profile: ExternalProfile = {
   provider: 'atlassian',
   providerAccountId: 'acc-1',
   email: 'lujan@example.com',
+  emailVerified: true,
   displayName: 'Lujan',
   avatarUrl: 'https://example.com/a.png',
 };

@@ -29,6 +29,24 @@
   filter: brightness(1.08);
 }
 
+/* Los botones de proveedor van uno bajo otro. Atlassian es el principal (verde, como siempre); el
+   resto con borde, para que no compitan en color y todos se lean como opciones del mismo nivel. */
+.login-providers {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.login-button:not([data-provider='atlassian']) {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.login-button:not([data-provider='atlassian']):hover {
+  border-color: var(--muted);
+  filter: none;
+}
+
 .login-button:focus-visible,
 .user-signout:focus-visible {
   outline: 2px solid var(--action);

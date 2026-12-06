@@ -1,20 +1,11 @@
 import { AuthError } from './errors.js';
+import type { OAuthClientConfig, OAuthProviderPort } from './oauth-provider.js';
 import type { ExternalProfile } from './user.js';
 
-// Puerto: lo que la aplicación necesita de Atlassian. Los tests usan un doble; en producción,
-// AtlassianOAuth (abajo). Así ningún test habla con Atlassian de verdad.
-export interface AtlassianOAuthPort {
-  /** La URL a la que se manda al usuario para que autorice. `state` protege contra CSRF. */
-  authorizeUrl(state: string): string;
-  /** Cambia el código que devuelve Atlassian por el perfil del usuario. Lanza AuthError. */
-  fetchProfile(code: string): Promise<ExternalProfile>;
-}
-
-export interface AtlassianOAuthConfig {
-  clientId: string;
-  clientSecret: string;
-  redirectUri: string;
-}
+// Atlassian cumple el puerto común de proveedores (ver oauth-provider.ts). Se conservan los nombres
+// de antes para no tocar quien ya los usa. En producción, AtlassianOAuth (abajo); en los tests, un doble.
+export type AtlassianOAuthPort = OAuthProviderPort;
+export type AtlassianOAuthConfig = OAuthClientConfig;
 
 const AUTHORIZE_URL = 'https://auth.atlassian.com/authorize';
 const TOKEN_URL = 'https://auth.atlassian.com/oauth/token';
@@ -85,6 +76,8 @@ export class AtlassianOAuth implements AtlassianOAuthPort {
         providerAccountId: me.account_id,
         // El usuario puede ocultar su email en Atlassian: entonces queda vacío.
         email: me.email ?? '',
+        // Atlassian verifica el correo al crear la cuenta, así que se puede confiar en él.
+        emailVerified: true,
         displayName: me.name ?? me.email ?? 'Atlassian user',
         avatarUrl: me.picture ?? null,
       };
