@@ -1,14 +1,15 @@
-import type { AtlassianOAuthPort } from './atlassian-oauth.js';
 import type { AuthRepository } from './auth-repository.js';
 import { AuthError } from './errors.js';
 import { resolveInitialRole } from './initial-role.js';
+import type { OAuthProviderPort } from './oauth-provider.js';
 import type { Role } from './roles.js';
 import { generateSessionToken, hashSessionToken } from './session-token.js';
-import type { User } from './user.js';
+import { PROVIDERS, type ProviderId, type User } from './user.js';
 
 export interface AuthServiceDeps {
   repository: AuthRepository;
-  atlassian: AtlassianOAuthPort;
+  /** Los proveedores con los que se puede entrar en ESTA instalación (los que tienen credenciales). */
+  providers: Partial<Record<ProviderId, OAuthProviderPort>>;
   sessionTtlHours: number;
   adminEmails: readonly string[];
   defaultRole?: Role;
@@ -27,17 +28,34 @@ export class AuthService {
     return Math.round(this.deps.sessionTtlHours * 3600);
   }
 
-  // `state` es un valor aleatorio que viaja a Atlassian y vuelve en el callback. Quien llama lo
+  // Con qué proveedores se puede entrar aquí, siempre en el mismo orden. La pantalla de login solo
+  // ofrece estos botones.
+  availableProviders(): ProviderId[] {
+    return PROVIDERS.filter((id) => this.deps.providers[id] !== undefined);
+  }
+
+  private providerFor(id: ProviderId): OAuthProviderPort {
+    const provider = this.deps.providers[id];
+    if (!provider) {
+      throw new AuthError('provider_unavailable', `Login with ${id} is not available.`);
+    }
+    return provider;
+  }
+
+  // `state` es un valor aleatorio que viaja al proveedor y vuelve en el callback. Quien llama lo
   // guarda en una cookie y lo compara al volver: así nadie puede colarnos un login que no empezó
-  // este navegador (CSRF de login).
-  startLogin(): { state: string; url: string } {
+  // este navegador (CSRF de login). Sin indicar proveedor es Atlassian, como siempre.
+  startLogin(provider: ProviderId = 'atlassian'): { state: string; url: string } {
     const state = generateSessionToken();
-    return { state, url: this.deps.atlassian.authorizeUrl(state) };
+    return { state, url: this.providerFor(provider).authorizeUrl(state) };
   }
 
   // Devuelve el token EN CLARO (para la cookie); en la base solo se guarda su hash.
-  async completeLogin(code: string): Promise<{ token: string; user: User }> {
-    const profile = await this.deps.atlassian.fetchProfile(code);
+  async completeLogin(
+    code: string,
+    provider: ProviderId = 'atlassian',
+  ): Promise<{ token: string; user: User }> {
+    const profile = await this.providerFor(provider).fetchProfile(code);
     const user = await this.deps.repository.upsertUser(
       profile,
       resolveInitialRole(profile, {

@@ -47,6 +47,7 @@ const AUTH_STATUS: Record<AuthErrorKind, number> = {
   login_failed: 401,
   user_not_found: 404,
   cannot_change_own_role: 409,
+  provider_unavailable: 404,
 };
 
 // Los errores del lector de JSON (cuerpo mal formado, demasiado grande...) traen un `status` 4xx.

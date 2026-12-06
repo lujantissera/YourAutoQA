@@ -27,6 +27,33 @@ export async function getSession(): Promise<Session | null> {
   return (await response.json()) as Session;
 }
 
+// Con qué proveedores se puede entrar. Los mismos nombres que usa el backend (user.ts).
+export const PROVIDERS = ['atlassian', 'google', 'microsoft'] as const;
+export type ProviderId = (typeof PROVIDERS)[number];
+
+const PROVIDER_LABELS: Record<ProviderId, string> = {
+  atlassian: 'Atlassian',
+  google: 'Google',
+  microsoft: 'Microsoft',
+};
+
+export const providerLabel = (provider: ProviderId): string => PROVIDER_LABELS[provider];
+
+// Atlassian conserva su ruta de siempre (su Callback URL ya está registrada); el resto cuelga de
+// /api/auth/<proveedor>/login. Es un enlace normal, no un fetch: hace falta una navegación completa.
+export const providerLoginPath = (provider: ProviderId): string =>
+  provider === 'atlassian' ? '/api/auth/login' : `/api/auth/${provider}/login`;
+
+// Qué proveedores tiene configurados el backend. Solo se quedan los que conocemos: lo que llegue de
+// fuera nunca se pinta tal cual.
+export async function getProviders(): Promise<ProviderId[]> {
+  const response = await fetch('/api/auth/providers', { cache: 'no-store' });
+  if (!response.ok) throw await readError(response);
+  const { providers } = (await response.json()) as { providers?: unknown };
+  if (!Array.isArray(providers)) return [];
+  return providers.filter((p): p is ProviderId => PROVIDERS.some((known) => known === p));
+}
+
 export async function logout(): Promise<void> {
   await fetch('/api/auth/logout', { method: 'POST' });
 }
@@ -37,10 +64,11 @@ export const hasPermission = (permissions: readonly Action[], action: Action): b
 // Por qué ha vuelto el navegador a /login. Solo se aceptan nuestros códigos: lo que venga en la URL
 // nunca se pinta tal cual.
 const LOGIN_ERRORS: Record<string, string> = {
-  cancelled: 'Cancelaste la autorización en Atlassian, así que no se ha iniciado sesión.',
+  cancelled: 'Cancelaste la autorización, así que no se ha iniciado sesión.',
   expired: 'Tu sesión ha caducado. Inicia sesión de nuevo.',
   state: 'No pudimos verificar el inicio de sesión. Inténtalo de nuevo.',
-  failed: 'Atlassian no completó el inicio de sesión. Inténtalo de nuevo en un momento.',
+  failed:
+    'No se pudo completar el inicio de sesión con el proveedor. Inténtalo de nuevo en un momento.',
 };
 
 export function loginErrorMessage(code: string | undefined): string | null {

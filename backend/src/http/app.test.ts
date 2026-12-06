@@ -59,15 +59,18 @@ async function setup(options: SetupOptions = {}) {
   const authRepository = new InMemoryAuthRepository();
   const authService = new AuthService({
     repository: authRepository,
-    atlassian: new FakeAtlassian({
-      tester: {
-        provider: 'atlassian',
-        providerAccountId: 'tester',
-        email: 'tester@x.com',
-        displayName: 'Tester',
-        avatarUrl: null,
-      },
-    }),
+    providers: {
+      atlassian: new FakeAtlassian({
+        tester: {
+          provider: 'atlassian',
+          providerAccountId: 'tester',
+          email: 'tester@x.com',
+          emailVerified: true,
+          displayName: 'Tester',
+          avatarUrl: null,
+        },
+      }),
+    },
     sessionTtlHours: 12,
     adminEmails: [],
   });
