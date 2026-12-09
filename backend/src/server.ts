@@ -92,9 +92,9 @@ if (interrupted > 0) {
 const authConfig = loadAuthConfig(process.env);
 const authService = new AuthService({
   repository: new PostgresAuthRepository(pool),
-  // Atlassian siempre; Google solo si están sus variables (si no, ni botón ni rutas: 404).
+  // Cada proveedor solo si están sus variables (si no, ni botón ni rutas: 404).
   providers: {
-    atlassian: new AtlassianOAuth(authConfig),
+    ...(authConfig.atlassian && { atlassian: new AtlassianOAuth(authConfig.atlassian) }),
     ...(authConfig.google && { google: createGoogleOAuth(authConfig.google) }),
     ...(authConfig.microsoft && { microsoft: createMicrosoftOAuth(authConfig.microsoft) }),
   },

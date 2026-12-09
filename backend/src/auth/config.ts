@@ -2,10 +2,8 @@ import type { OAuthClientConfig } from './oauth-provider.js';
 import { DEFAULT_ROLE, isRole, type Role } from './roles.js';
 
 export interface AuthConfig {
-  // Atlassian (siempre configurado por ahora; sus nombres no cambian para no tocar quien los usa).
-  clientId: string;
-  clientSecret: string;
-  redirectUri: string;
+  /** Atlassian: opcional como los demás, pero tiene que haber al menos un proveedor (ver abajo). */
+  atlassian?: OAuthClientConfig;
   /** Google: solo si están sus tres variables. Sin ellas, no hay botón ni rutas de Google. */
   google?: OAuthClientConfig;
   /** Microsoft: igual que Google, más el `tenant` (qué cuentas pueden entrar). */
@@ -55,6 +53,7 @@ export function loadAuthConfig(env: Record<string, string | undefined>): AuthCon
     throw new Error('DEFAULT_NEW_USER_ROLE must be Pending, QA Controller or QA Executer');
   }
 
+  const atlassian = optionalClient('ATLASSIAN');
   const google = optionalClient('GOOGLE');
 
   // El `tenant` decide qué cuentas de Microsoft pueden entrar: `common` (de trabajo, de centro
@@ -73,11 +72,18 @@ export function loadAuthConfig(env: Record<string, string | undefined>): AuthCon
     microsoft = { ...microsoftClient, tenant };
   }
 
+  // Sin ningún proveedor nadie podría iniciar sesión: mejor no arrancar que arrancar una web a la
+  // que no entra nadie. (Que Atlassian sea opcional se debe a que el login y la lectura de Jira son
+  // cosas distintas: Jira se lee con un token propio, D-45.)
+  if (!atlassian && !google && !microsoft) {
+    throw new Error(
+      'At least one login provider must be configured (ATLASSIAN_*, GOOGLE_* or MICROSOFT_*)',
+    );
+  }
+
   return {
-    clientId: required('ATLASSIAN_CLIENT_ID'),
-    clientSecret: required('ATLASSIAN_CLIENT_SECRET'),
-    redirectUri: required('ATLASSIAN_REDIRECT_URI'),
-    // Solo se añade la clave si hay Google: el objeto no lleva `google: undefined`.
+    // Solo se añade la clave si el proveedor está: el objeto no lleva `google: undefined`.
+    ...(atlassian && { atlassian }),
     ...(google && { google }),
     ...(microsoft && { microsoft }),
     sessionTtlHours,

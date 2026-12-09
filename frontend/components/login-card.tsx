@@ -9,16 +9,14 @@ import {
   type ProviderId,
 } from '../lib/auth';
 
-// Mientras no sabemos qué más hay, solo se ofrece Atlassian: es el que siempre está configurado y
-// así el botón de siempre sale al instante.
-const DEFAULT_PROVIDERS: ProviderId[] = ['atlassian'];
-
 // La pantalla de login. Cada botón es un enlace normal (<a>), no un fetch: el navegador tiene que
 // hacer una navegación completa para ir al proveedor y volver con la cookie puesta. Next reenvía
 // /api/* al backend, que redirige al proveedor.
 //
 // Los botones salen de lo que el backend tiene configurado (GET /auth/providers): una instalación
-// sin Google no enseña un botón que no funcionaría.
+// sin Google no enseña un botón que no funcionaría. Ningún proveedor se da por supuesto (ni siquiera
+// Atlassian, que es opcional): hasta saber la respuesta no hay botones, y si la consulta falla se
+// avisa en vez de enseñar botones que quizá no funcionen.
 export function LoginCard({
   errorCode,
   loadProviders = getProviders,
@@ -27,16 +25,18 @@ export function LoginCard({
   loadProviders?: () => Promise<ProviderId[]>;
 }) {
   const error = loginErrorMessage(errorCode);
-  const [providers, setProviders] = useState<ProviderId[]>(DEFAULT_PROVIDERS);
+  // null = todavía cargando; [] = la consulta falló o no hay ninguno.
+  const [providers, setProviders] = useState<ProviderId[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     loadProviders().then(
       (list) => {
-        if (!cancelled && list.length > 0) setProviders(list);
+        if (!cancelled) setProviders(list);
       },
-      // Si no se puede consultar, se queda lo de siempre: no es un error que la persona deba ver.
-      () => undefined,
+      () => {
+        if (!cancelled) setProviders([]);
+      },
     );
     return () => {
       cancelled = true;
@@ -57,8 +57,14 @@ export function LoginCard({
           </p>
         )}
 
-        <div className="login-providers">
-          {providers.map((provider) => (
+        {providers?.length === 0 && (
+          <p role="alert" className="auth-notice" data-tone="fail">
+            No pudimos cargar las opciones de acceso. Recarga la página en unos segundos.
+          </p>
+        )}
+
+        <div className="login-providers" aria-busy={providers === null}>
+          {providers?.map((provider) => (
             <a
               key={provider}
               className="login-button"

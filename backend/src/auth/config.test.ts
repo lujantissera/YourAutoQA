@@ -10,9 +10,11 @@ const base = {
 describe('loadAuthConfig', () => {
   it('lee las variables obligatorias y aplica los valores por defecto', () => {
     expect(loadAuthConfig(base)).toEqual({
-      clientId: 'client-id',
-      clientSecret: 'client-secret',
-      redirectUri: 'http://localhost:3001/api/auth/callback',
+      atlassian: {
+        clientId: 'client-id',
+        clientSecret: 'client-secret',
+        redirectUri: 'http://localhost:3001/api/auth/callback',
+      },
       sessionTtlHours: 12,
       adminEmails: [],
       defaultNewUserRole: 'Pending',
@@ -40,6 +42,41 @@ describe('loadAuthConfig', () => {
       expect(() => loadAuthConfig({ ...base, [name]: '  ' })).toThrow(name);
     },
   );
+
+  describe('Atlassian (opcional si hay otro proveedor)', () => {
+    const google = {
+      GOOGLE_CLIENT_ID: 'g-id',
+      GOOGLE_CLIENT_SECRET: 'g-secret',
+      GOOGLE_REDIRECT_URI: 'https://qa.example.com/api/auth/google/callback',
+    };
+    const microsoft = {
+      MICROSOFT_CLIENT_ID: 'm-id',
+      MICROSOFT_CLIENT_SECRET: 'm-secret',
+      MICROSOFT_REDIRECT_URI: 'https://qa.example.com/api/auth/microsoft/callback',
+    };
+
+    it('una instalación solo con Google no necesita Atlassian para el login', () => {
+      const config = loadAuthConfig(google);
+      expect(config.atlassian).toBeUndefined();
+      expect(config.google?.clientId).toBe('g-id');
+    });
+
+    it('una instalación solo con Microsoft tampoco', () => {
+      const config = loadAuthConfig(microsoft);
+      expect(config.atlassian).toBeUndefined();
+      expect(config.microsoft?.clientId).toBe('m-id');
+    });
+
+    it('sin ningún proveedor el servidor no arranca: nadie podría entrar', () => {
+      expect(() => loadAuthConfig({})).toThrow(/at least one login provider/i);
+    });
+
+    it('una configuración de Atlassian a medias sigue siendo un error aunque haya Google', () => {
+      expect(() => loadAuthConfig({ ...google, ATLASSIAN_CLIENT_ID: 'client-id' })).toThrow(
+        'ATLASSIAN_CLIENT_SECRET',
+      );
+    });
+  });
 
   it('el error nunca incluye el valor del secreto', () => {
     expect(() => loadAuthConfig({ ...base, ATLASSIAN_CLIENT_ID: '' })).not.toThrow(/client-secret/);
