@@ -13,7 +13,13 @@ export const isRole = (value: unknown): value is Role =>
 
 // Las acciones que la API protege. Se nombran por lo que hacen, no por la ruta: si mañana cambia
 // una URL, la matriz de permisos no se toca.
-export const ACTIONS = ['job:read', 'job:create', 'job:clarify', 'admin:manage'] as const;
+export const ACTIONS = [
+  'job:read',
+  'job:create',
+  'job:clarify',
+  'job:manage',
+  'admin:manage',
+] as const;
 export type Action = (typeof ACTIONS)[number];
 
 // La matriz de US-02: qué roles pueden hacer cada acción. Una sola tabla, un solo sitio donde
@@ -22,6 +28,8 @@ const ALLOWED_ROLES: Record<Action, readonly Role[]> = {
   'job:read': ['Admin', 'QA Controller', 'QA Executer'],
   'job:create': ['Admin', 'QA Controller'],
   'job:clarify': ['Admin', 'QA Controller'],
+  // Volver a lanzar, regenerar y borrar un test ya creado.
+  'job:manage': ['Admin', 'QA Controller'],
   'admin:manage': ['Admin'],
 };
 

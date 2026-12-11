@@ -162,6 +162,37 @@ export class PostgresJobRepository implements JobRepository {
     return this.mustGet(id);
   }
 
+  async reset(id: string): Promise<Job> {
+    if (!UUID_FORMAT.test(id)) throw notFound(id);
+
+    // Transacción: o se borran los intentos Y se reinician los campos, o no cambia nada.
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await client.query(
+        `UPDATE jobs SET status = 'generating', tokens_used = 0, question = NULL, failure_reason = NULL
+          WHERE id = $1`,
+        [id],
+      );
+      if (result.rowCount === 0) throw notFound(id);
+      await client.query('DELETE FROM job_attempts WHERE job_id = $1', [id]);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+    return this.mustGet(id);
+  }
+
+  async delete(id: string): Promise<boolean> {
+    if (!UUID_FORMAT.test(id)) return false;
+    // Los intentos se borran solos: job_attempts tiene ON DELETE CASCADE.
+    const result = await this.pool.query('DELETE FROM jobs WHERE id = $1', [id]);
+    return (result.rowCount ?? 0) > 0;
+  }
+
   async failInterrupted(reason: string): Promise<number> {
     const result = await this.pool.query(
       `UPDATE jobs SET status = 'fail', failure_reason = $1

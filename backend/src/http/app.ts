@@ -39,6 +39,8 @@ const JIRA_STATUS: Record<JiraErrorKind, number> = {
 const JOB_STATUS: Record<JobErrorKind, number> = {
   job_not_found: 404,
   not_awaiting_clarification: 409,
+  job_busy: 409,
+  nothing_to_rerun: 409,
 };
 
 // Y a los de autenticación: el login fallido es 401, un usuario que no existe 404 y el cambio de rol
@@ -127,6 +129,33 @@ export function createApp({
       }
       const job = await jobService.clarify(req.params.id, body.data.answer);
       res.status(202).json(job);
+    },
+  );
+
+  // Acciones sobre un test ya lanzado. Las tres exigen el mismo permiso (job:manage).
+  // Volver a lanzar: ejecuta otra vez el código ya generado. Regenerar: el agente empieza de cero.
+  app.post(
+    '/jobs/:id/rerun',
+    requirePermission('job:manage'),
+    async (req: Request<{ id: string }>, res: Response) => {
+      res.status(202).json(await jobService.rerun(req.params.id));
+    },
+  );
+
+  app.post(
+    '/jobs/:id/regenerate',
+    requirePermission('job:manage'),
+    async (req: Request<{ id: string }>, res: Response) => {
+      res.status(202).json(await jobService.regenerate(req.params.id));
+    },
+  );
+
+  app.delete(
+    '/jobs/:id',
+    requirePermission('job:manage'),
+    async (req: Request<{ id: string }>, res: Response) => {
+      await jobService.delete(req.params.id);
+      res.status(204).end();
     },
   );
 
