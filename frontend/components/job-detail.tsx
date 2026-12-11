@@ -125,6 +125,12 @@ export function JobDetailView({
       {job.status === 'fail' && job.failureReason && (
         <p role="note" className="job-failure">
           {job.failureReason}
+          {/* D-77: el motivo de cierre es genérico ("máximo de intentos"); la causa real es la del último intento. */}
+          {job.attempts.at(-1)?.explanation && (
+            <span className="job-failure-cause">
+              {`Último fallo: ${job.attempts.at(-1)?.explanation}`}
+            </span>
+          )}
         </p>
       )}
 
@@ -140,6 +146,12 @@ export function JobDetailView({
               <summary>
                 {`Intento ${attempt.attempt}: ${attempt.run.result === 'PASS' ? 'superado' : 'fallido'}`}
               </summary>
+              {attempt.explanation && (
+                <>
+                  <h3>Por qué falló</h3>
+                  <p className="attempt-explanation">{attempt.explanation}</p>
+                </>
+              )}
               <h3>Código Robot</h3>
               <pre>{attempt.robotCode}</pre>
               <h3>Log de ejecución</h3>

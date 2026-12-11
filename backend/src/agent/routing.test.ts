@@ -3,11 +3,12 @@ import type { AgentConfig } from './config.js';
 import {
   limitReason,
   routeAfterClassify,
+  routeAfterExplain,
   routeAfterFix,
   routeAfterRun,
   routeAfterStoryCheck,
 } from './routing.js';
-import type { AgentStateType } from './state.js';
+import type { AgentStateType, AttemptRecord } from './state.js';
 
 const config: AgentConfig = {
   maxAttempts: 5,
@@ -15,6 +16,7 @@ const config: AgentConfig = {
   executionTimeoutSeconds: 120,
   maxClarifications: 3,
   storyCheck: false,
+  explainFailures: false,
 };
 
 // Historial con `rounds` preguntas ya hechas al usuario (cada ronda = un mensaje del agente + la respuesta).
@@ -193,5 +195,34 @@ describe('limitReason', () => {
   it('devuelve null si no se ha alcanzado ningún límite', () => {
     const state = makeState({ attempt: 1, tokensUsed: 100 });
     expect(limitReason(state, config)).toBeNull();
+  });
+});
+
+// D-77: `explainFailure` se ejecuta por dos caminos. Tras `classifyFailure` el rombo de siempre
+// decide; tras un fallo que agotó un límite (`runTest` -> fail) el intento NO está clasificado y
+// solo queda cerrar el job.
+describe('routeAfterExplain', () => {
+  const record = (failureKind: AttemptRecord['failureKind']): AttemptRecord => ({
+    id: 1,
+    attempt: 1,
+    robotCode: '*** Test Cases ***',
+    run: { result: 'FAIL', logs: 'error', timedOut: false },
+    failureKind,
+    explanation: null,
+  });
+
+  it('cierra el job si el último intento no se clasificó (llegó por un límite)', () => {
+    const state = makeState({ attempts: [record(null)], failureKind: 'technical' });
+    expect(routeAfterExplain(state, config)).toBe('abort');
+  });
+
+  it('si el intento está clasificado, sigue el mismo camino que routeAfterClassify', () => {
+    const state = makeState({ attempts: [record('technical')], failureKind: 'technical' });
+    expect(routeAfterExplain(state, config)).toBe('fix');
+  });
+
+  it('un fallo de entorno sin motivo de aborto se reintenta', () => {
+    const state = makeState({ attempts: [record('environment')], failureKind: 'environment' });
+    expect(routeAfterExplain(state, config)).toBe('retry');
   });
 });

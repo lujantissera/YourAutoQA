@@ -32,6 +32,7 @@ const attempt = (id: number, overrides: Partial<AttemptRecord> = {}): AttemptRec
   robotCode: `*** Test Cases ***\nTest ${id}`,
   run: { result: 'FAIL', logs: `error ${id}`, timedOut: false },
   failureKind: null,
+  explanation: null,
   ...overrides,
 });
 
@@ -139,6 +140,19 @@ export function describeJobRepositoryContract(name: string, createHarness: Creat
 
       expect(updated.attempts).toEqual(attempts);
       expect((await repository.get(JOB_ID))?.attempts).toEqual(attempts);
+    });
+
+    // D-77: la explicación del fallo se guarda con su intento y se puede añadir después de crearlo
+    // (el intento nace sin ella y el nodo `explainFailure` se la pone).
+    it('guarda la explicación de un intento y la actualiza después (D-77)', async () => {
+      const repository = await openFixed();
+      await repository.create(input);
+      await repository.update(JOB_ID, { attempts: [attempt(1)] });
+
+      const explained = attempt(1, { explanation: 'La página no tiene un campo de búsqueda.' });
+      await repository.update(JOB_ID, { attempts: [explained] });
+
+      expect((await repository.get(JOB_ID))?.attempts).toEqual([explained]);
     });
 
     it('un segundo update con la lista de intentos actualiza los existentes y añade los nuevos, sin duplicar', async () => {

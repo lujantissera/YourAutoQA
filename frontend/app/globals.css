@@ -480,6 +480,23 @@ div[role='alert'] p {
   color: var(--fail);
 }
 
+/* D-77: la causa real del último fallo, en su propia línea bajo el motivo de cierre. */
+.job-failure-cause {
+  display: block;
+  margin-top: 0.4rem;
+  font-weight: 600;
+}
+
+/* D-77: explicación en lenguaje claro de por qué falló un intento. */
+.attempt-explanation {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border-left: 3px solid var(--fail);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: color-mix(in srgb, var(--fail) 8%, transparent);
+  line-height: 1.5;
+}
+
 .job-detail section h2 {
   margin-bottom: 0.75rem;
   font-size: 1.125rem;

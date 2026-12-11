@@ -29,6 +29,7 @@ interface AttemptRow {
   logs: string;
   timed_out: boolean;
   failure_kind: FailureKind | null;
+  explanation: string | null;
 }
 
 const UUID_FORMAT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -50,6 +51,7 @@ const toAttempt = (row: AttemptRow): AttemptRecord => ({
   robotCode: row.robot_code,
   run: { result: row.result, logs: row.logs, timedOut: row.timed_out },
   failureKind: row.failure_kind,
+  explanation: row.explanation,
 });
 
 // Guarda los jobs en PostgreSQL (tablas `jobs` y `job_attempts`, ver backend/migrations).
@@ -86,7 +88,7 @@ export class PostgresJobRepository implements JobRepository {
     if (!row) return undefined;
 
     const attempts = await this.pool.query<AttemptRow>(
-      `SELECT id, attempt, robot_code, result, logs, timed_out, failure_kind
+      `SELECT id, attempt, robot_code, result, logs, timed_out, failure_kind, explanation
          FROM job_attempts WHERE job_id = $1 ORDER BY id`,
       [id],
     );
@@ -130,15 +132,16 @@ export class PostgresJobRepository implements JobRepository {
       // actualizan y los nuevos se añaden ("upsert").
       for (const attempt of patch.attempts ?? []) {
         await client.query(
-          `INSERT INTO job_attempts (job_id, id, attempt, robot_code, result, logs, timed_out, failure_kind)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+          `INSERT INTO job_attempts (job_id, id, attempt, robot_code, result, logs, timed_out, failure_kind, explanation)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
            ON CONFLICT (job_id, id) DO UPDATE SET
              attempt = EXCLUDED.attempt,
              robot_code = EXCLUDED.robot_code,
              result = EXCLUDED.result,
              logs = EXCLUDED.logs,
              timed_out = EXCLUDED.timed_out,
-             failure_kind = EXCLUDED.failure_kind`,
+             failure_kind = EXCLUDED.failure_kind,
+             explanation = EXCLUDED.explanation`,
           [
             id,
             attempt.id,
@@ -148,6 +151,7 @@ export class PostgresJobRepository implements JobRepository {
             attempt.run.logs,
             attempt.run.timedOut,
             attempt.failureKind,
+            attempt.explanation,
           ],
         );
       }

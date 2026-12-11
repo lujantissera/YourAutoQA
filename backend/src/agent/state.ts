@@ -20,6 +20,8 @@ export interface AttemptRecord {
   robotCode: string;
   run: RunResult;
   failureKind: FailureKind | null;
+  /** Por qué falló, en español y sin jerga (D-77). null si el intento pasó o no se pudo explicar. */
+  explanation: string | null;
 }
 
 // Reducers: definen qué pasa cuando un nodo devuelve un valor para un campo.

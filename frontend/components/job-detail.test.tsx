@@ -15,6 +15,7 @@ const detail = (overrides: Partial<JobDetail> = {}): JobDetail => ({
       robotCode: '*** Test Cases ***\nFirst version',
       run: { result: 'FAIL', logs: 'Element not found', timedOut: false },
       failureKind: 'technical',
+      explanation: 'La página no tiene un campo de búsqueda.',
     },
     {
       id: 2,
@@ -22,6 +23,7 @@ const detail = (overrides: Partial<JobDetail> = {}): JobDetail => ({
       robotCode: '*** Test Cases ***\nSecond version',
       run: { result: 'PASS', logs: 'All keywords passed', timedOut: false },
       failureKind: null,
+      explanation: null,
     },
   ],
   tokensUsed: 1200,
@@ -84,6 +86,56 @@ describe('JobDetailView', () => {
     render(<JobDetailView jobId="job-1" loadJob={loadJob} />);
 
     expect(await screen.findByText(/OpenAI no respondió a tiempo/)).toBeInTheDocument();
+  });
+
+  // D-77: cada intento fallido trae su explicación en lenguaje claro.
+  it('shows the explanation of a failed attempt, and none for an attempt that passed', async () => {
+    render(<JobDetailView jobId="job-1" loadJob={vi.fn().mockResolvedValue(detail())} />);
+
+    expect(await screen.findByText('La página no tiene un campo de búsqueda.')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: 'Por qué falló' })).toHaveLength(1);
+  });
+
+  it('shows no explanation section when the attempt has none', async () => {
+    const [first, second] = detail().attempts;
+    const loadJob = vi
+      .fn()
+      .mockResolvedValue(detail({ attempts: [{ ...first!, explanation: null }, second!] }));
+    render(<JobDetailView jobId="job-1" loadJob={loadJob} />);
+
+    await screen.findByRole('heading', { name: 'Login con email' });
+    expect(screen.queryByRole('heading', { name: 'Por qué falló' })).not.toBeInTheDocument();
+  });
+
+  it('adds the explanation of the last failure to the failure notice', async () => {
+    const [first] = detail().attempts;
+    const loadJob = vi.fn().mockResolvedValue(
+      detail({
+        status: 'fail',
+        attempts: [first!],
+        failureReason: 'Reached the maximum number of attempts (5).',
+      }),
+    );
+    render(<JobDetailView jobId="job-1" loadJob={loadJob} />);
+
+    const notice = await screen.findByRole('note');
+    expect(notice).toHaveTextContent('Reached the maximum number of attempts (5).');
+    expect(notice).toHaveTextContent('Último fallo: La página no tiene un campo de búsqueda.');
+  });
+
+  it('keeps the failure notice as before when the last attempt has no explanation', async () => {
+    const [first] = detail().attempts;
+    const loadJob = vi.fn().mockResolvedValue(
+      detail({
+        status: 'fail',
+        attempts: [{ ...first!, explanation: null }],
+        failureReason: 'Reached the maximum number of attempts (5).',
+      }),
+    );
+    render(<JobDetailView jobId="job-1" loadJob={loadJob} />);
+
+    const notice = await screen.findByRole('note');
+    expect(notice).not.toHaveTextContent('Último fallo');
   });
 
   it('explains the error in Spanish when the job cannot be loaded', async () => {

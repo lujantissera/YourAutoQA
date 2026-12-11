@@ -60,6 +60,17 @@ export function routeAfterFix(state: AgentStateType, config: AgentConfig): FixRo
 
 export type ClassifyRoute = 'fix' | 'ask' | 'retry' | 'abort';
 
+// Arista condicional tras `explainFailure` (D-77). Ese nodo se alcanza por dos caminos:
+//   - tras `classifyFailure`: el intento ya tiene `failureKind` y decide el rombo de siempre;
+//   - tras un fallo que agotó un límite (`runTest` -> fail): el intento nunca se clasificó
+//     (`failureKind` null) y solo queda cerrar el job. `state.failureKind` no sirve para
+//     distinguirlos porque conserva el valor del ciclo anterior.
+export function routeAfterExplain(state: AgentStateType, config: AgentConfig): ClassifyRoute {
+  const failureKind = state.attempts.at(-1)?.failureKind;
+  if (failureKind === null || failureKind === undefined) return 'abort';
+  return routeAfterClassify(state, config);
+}
+
 // Arista condicional tras `classifyFailure`: corregir el test, preguntar al usuario, reintentar
 // el mismo test (fallo de entorno) o abortar (segundo fallo de entorno seguido).
 // Si llega sin clasificar es un bug del programa, no un caso de negocio: fallamos en

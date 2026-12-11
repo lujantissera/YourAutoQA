@@ -106,6 +106,44 @@ export function buildFixRequest(state: AgentStateType): LlmRequest {
   };
 }
 
+// D-77: traducir el fallo a una frase clara para la persona que usa la herramienta. Solo explica:
+// no corrige, no propone código y no decide qué hace el agente después. Es el mismo tipo de
+// prompt que QUESTION_RULES: sin ROBOT_CONTEXT, porque su "responde solo con el .robot" contradiría
+// a "responde solo con la explicación".
+const EXPLAIN_RULES = [
+  'You explain why an automated Robot Framework web UI test failed, for a QA person who does not read Robot logs.',
+  'Reply with ONLY the explanation, in Spanish, in one or two short sentences, with no markdown and no technical jargon.',
+  'Say the root cause in plain words (for example: the page has no search box, the page took too long to load, the login credentials were rejected).',
+  'Judge from <execution_logs> and from the user story: if the story asks for something the page does not seem to offer, say so.',
+  'Do not suggest fixes, do not write code and do not mention selectors or keywords.',
+  'If the logs do not show a clear cause, say that the cause is not clear from the logs.',
+  DATA_RULES,
+].join('\n');
+
+// La clasificación del intento ayuda al modelo (p. ej. "environment" = la app no respondió), pero no
+// es una verdad absoluta: por eso se le presenta como pista y no como conclusión.
+export function buildExplainRequest(state: AgentStateType): LlmRequest {
+  const logs = state.lastRun?.logs ?? '';
+  const kind = state.attempts.at(-1)?.failureKind;
+  return {
+    tier: 'triage',
+    system: EXPLAIN_RULES,
+    user: [
+      'The test failed. Explain why, following the rules.',
+      ...(kind
+        ? [`Automatic classification of this failure (a hint, it may be wrong): ${kind}.`]
+        : []),
+      ...(state.lastRun?.timedOut
+        ? [
+            'The run was killed by the global timeout, so the logs are cut off and contain no error.',
+          ]
+        : []),
+      describeStory(state),
+      `<execution_logs>\n${logs}\n</execution_logs>`,
+    ].join('\n'),
+  };
+}
+
 export function buildQuestionRequest(state: AgentStateType): LlmRequest {
   const logs = state.lastRun?.logs ?? '';
   return {

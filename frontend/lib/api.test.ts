@@ -133,6 +133,7 @@ const jobDetailBody = {
       robotCode: '*** Test Cases ***',
       run: { result: 'FAIL', logs: 'Element not found', timedOut: false },
       failureKind: 'missing_info',
+      explanation: 'El test no encuentra el formulario de acceso.',
     },
   ],
   tokensUsed: 300,
@@ -150,6 +151,7 @@ describe('getJob', () => {
     expect(mockFetch).toHaveBeenCalledWith('/api/jobs/job-1', expect.anything());
     expect(job.question).toBe('¿Qué credenciales de prueba debo usar?');
     expect(job.attempts[0]?.run.logs).toBe('Element not found');
+    expect(job.attempts[0]?.explanation).toBe('El test no encuentra el formulario de acceso.');
     expect(job.createdAt).toBeInstanceOf(Date);
   });
 

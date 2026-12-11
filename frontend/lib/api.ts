@@ -86,6 +86,8 @@ export type AttemptDetail = {
   robotCode: string;
   run: { result: 'PASS' | 'FAIL'; logs: string; timedOut: boolean };
   failureKind: FailureKind | null;
+  /** Por qué falló, en lenguaje claro (D-77). null si el intento pasó o no se pudo explicar. */
+  explanation: string | null;
 };
 
 export type JobDetail = Omit<JobSummary, 'attemptCount'> & {
