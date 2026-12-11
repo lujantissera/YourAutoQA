@@ -60,6 +60,7 @@ function setup(options: { cookieSecure?: boolean } = {}) {
         executionTimeoutSeconds: 120,
         maxClarifications: 3,
         storyCheck: false,
+        explainFailures: false,
       },
     }),
   });
@@ -274,7 +275,7 @@ describe('GET /auth/me', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.user).toMatchObject({ email: 'ana@x.com', role: 'QA Controller' });
-    expect(res.body.permissions).toEqual(['job:read', 'job:create', 'job:clarify']);
+    expect(res.body.permissions).toEqual(['job:read', 'job:create', 'job:clarify', 'job:manage']);
   });
 
   it('una cookie con un token inventado es 401', async () => {
@@ -319,6 +320,9 @@ describe('permisos por rol en la API (US-02.5)', () => {
       ['post', '/jobs'],
       ['get', '/jobs/abc'],
       ['post', '/jobs/abc/clarify'],
+      ['post', '/jobs/abc/rerun'],
+      ['post', '/jobs/abc/regenerate'],
+      ['delete', '/jobs/abc'],
       ['get', '/admin/users'],
       ['patch', '/admin/users/abc/role'],
     ] as const) {
@@ -414,6 +418,19 @@ describe('permisos por rol en la API (US-02.5)', () => {
         .set('Cookie', cookie)
         .send({ answer: 'hola' });
       expect(res.status).toBe(403);
+    });
+
+    it('recibe 403 al volver a lanzar, regenerar o borrar un test', async () => {
+      const { app, loginAs } = setup();
+      const { cookie } = await loginAs('code-ana', 'QA Executer');
+      for (const [method, url] of [
+        ['post', '/jobs/abc/rerun'],
+        ['post', '/jobs/abc/regenerate'],
+        ['delete', '/jobs/abc'],
+      ] as const) {
+        const res = await request(app)[method](url).set('Cookie', cookie).send({});
+        expect(res.status, `${method} ${url}`).toBe(403);
+      }
     });
 
     it('recibe 403 en Administración', async () => {

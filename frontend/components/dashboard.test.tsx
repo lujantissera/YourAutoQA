@@ -27,7 +27,7 @@ const as = (role: Role, permissions: Action[]): AuthValue => ({
   signOut: async () => undefined,
 });
 
-const CONTROLLER: Action[] = ['job:read', 'job:create', 'job:clarify'];
+const CONTROLLER: Action[] = ['job:read', 'job:create', 'job:clarify', 'job:manage'];
 
 const renderDashboard = (auth: AuthValue, loadJobs: () => Promise<JobSummary[]>) =>
   render(
@@ -128,5 +128,76 @@ describe('Dashboard', () => {
     await userEvent.click(within(alert).getByRole('button', { name: /reintentar/i }));
 
     expect(await screen.findByRole('list', { name: /resumen/i })).toBeInTheDocument();
+  });
+
+  describe('acciones de cada test de la actividad reciente', () => {
+    const api = () => ({
+      rerun: vi.fn().mockResolvedValue(undefined),
+      regenerate: vi.fn().mockResolvedValue(undefined),
+      remove: vi.fn().mockResolvedValue(undefined),
+    });
+
+    const renderWithApi = (
+      auth: AuthValue,
+      loadJobs: () => Promise<JobSummary[]>,
+      jobActionsApi: ReturnType<typeof api>,
+    ) =>
+      render(
+        <AuthContext.Provider value={auth}>
+          <Dashboard loadJobs={loadJobs} jobActionsApi={jobActionsApi} />
+        </AuthContext.Provider>,
+      );
+
+    it('quien puede gestionar tests ve los tres botones en cada fila', async () => {
+      renderWithApi(
+        as('QA Controller', CONTROLLER),
+        async () => [job('1', 'fail'), job('2', 'done')],
+        api(),
+      );
+
+      const recent = await screen.findByRole('region', { name: /actividad reciente/i });
+      expect(within(recent).getAllByRole('button', { name: /volver a lanzar/i })).toHaveLength(2);
+      expect(within(recent).getAllByRole('button', { name: /regenerar/i })).toHaveLength(2);
+      expect(within(recent).getAllByRole('button', { name: /eliminar/i })).toHaveLength(2);
+    });
+
+    it('un QA Executer (solo lectura) no ve ninguno', async () => {
+      renderWithApi(as('QA Executer', ['job:read']), async () => [job('1', 'fail')], api());
+
+      await screen.findByRole('region', { name: /actividad reciente/i });
+      expect(screen.queryByRole('button', { name: /volver a lanzar/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /regenerar/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /eliminar/i })).not.toBeInTheDocument();
+    });
+
+    it('la acción se aplica al test de su fila y la lista se vuelve a cargar', async () => {
+      const jobActionsApi = api();
+      const loadJobs = vi
+        .fn<() => Promise<JobSummary[]>>()
+        .mockResolvedValue([job('1', 'fail'), job('2', 'fail')]);
+      renderWithApi(as('QA Controller', CONTROLLER), loadJobs, jobActionsApi);
+      await screen.findByRole('region', { name: /actividad reciente/i });
+
+      await userEvent.click(screen.getByRole('button', { name: /volver a lanzar yaq-2/i }));
+
+      expect(jobActionsApi.rerun).toHaveBeenCalledWith('2');
+      await vi.waitFor(() => expect(loadJobs).toHaveBeenCalledTimes(2));
+    });
+
+    it('al eliminar, el test desaparece de la lista recargada', async () => {
+      const jobActionsApi = api();
+      let jobs = [job('1', 'fail'), job('2', 'done')];
+      jobActionsApi.remove.mockImplementation(async (id: string) => {
+        jobs = jobs.filter((item) => item.id !== id);
+      });
+      renderWithApi(as('QA Controller', CONTROLLER), async () => jobs, jobActionsApi);
+      await screen.findByText('Historia 1');
+
+      await userEvent.click(screen.getByRole('button', { name: /eliminar yaq-1/i }));
+      await userEvent.click(screen.getByRole('button', { name: /sí, eliminar/i }));
+
+      await vi.waitFor(() => expect(screen.queryByText('Historia 1')).not.toBeInTheDocument());
+      expect(screen.getByText('Historia 2')).toBeInTheDocument();
+    });
   });
 });

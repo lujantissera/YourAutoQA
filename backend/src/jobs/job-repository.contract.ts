@@ -270,6 +270,51 @@ export function describeJobRepositoryContract(name: string, createHarness: Creat
       expect(await repository.failInterrupted('Server restarted')).toBe(0);
     });
 
+    it('reset deja el job como recién creado (sin intentos, tokens, pregunta ni motivo) y conserva id, clave y fecha', async () => {
+      const repository = await openFixed();
+      const { id } = await repository.create(input);
+      await repository.update(id, {
+        status: 'fail',
+        attempts: [attempt(1), attempt(2)],
+        tokensUsed: 500,
+        question: '¿?',
+        failureReason: 'Too many attempts',
+      });
+
+      const reset = await repository.reset(id);
+
+      expect(reset).toEqual({
+        id: JOB_ID,
+        issueKey: 'YAQ-1',
+        summary: 'Iniciar sesión con credenciales válidas',
+        status: 'generating',
+        attempts: [],
+        tokensUsed: 0,
+        question: null,
+        failureReason: null,
+        createdAt,
+      });
+      expect(await repository.get(id)).toEqual(reset);
+    });
+
+    it('reset de un id que no existe falla', async () => {
+      const repository = await open();
+
+      await expect(repository.reset(JOB_ID)).rejects.toThrow();
+    });
+
+    it('delete borra el job y sus intentos, y devuelve false si no existía', async () => {
+      const repository = await openFixed();
+      const { id } = await repository.create(input);
+      await repository.update(id, { attempts: [attempt(1)] });
+
+      expect(await repository.delete(id)).toBe(true);
+      expect(await repository.get(id)).toBeUndefined();
+      expect(await repository.list()).toEqual([]);
+      expect(await repository.delete(id)).toBe(false);
+      expect(await repository.delete('no-es-un-uuid')).toBe(false);
+    });
+
     it('list devuelve como máximo 100 jobs, los más recientes', async () => {
       const repository = await open({ now: steppingClock() });
       const created: string[] = [];

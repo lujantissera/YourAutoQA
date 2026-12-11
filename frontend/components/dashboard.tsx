@@ -5,7 +5,9 @@ import type { JobSummary } from '../lib/api';
 import { roleLabel } from '../lib/auth';
 import { attentionJobs, recentJobs, summarizeJobs } from '../lib/dashboard';
 import { useJobs } from '../lib/use-jobs';
+import { useState } from 'react';
 import { useAuth } from './auth-provider';
+import { JobActions, type JobActionsApi } from './job-actions';
 import { JobRow } from './job-row';
 
 const RECENT_LIMIT = 5;
@@ -13,6 +15,8 @@ const RECENT_LIMIT = 5;
 type DashboardProps = {
   loadJobs?: () => Promise<JobSummary[]>;
   pollIntervalMs?: number;
+  /** Las llamadas de los botones de cada fila; se sustituyen en los tests. */
+  jobActionsApi?: JobActionsApi;
 };
 
 type StatTone = 'neutral' | 'pass' | 'fail' | 'wait';
@@ -31,11 +35,14 @@ function Stat({ label, value, tone }: { label: string; value: number; tone: Stat
 
 // El Inicio (RF-7): qué está pasando y qué necesita tu atención, sin entrar en cada job.
 // Todo sale de GET /jobs, que ya trae el estado de cada uno.
-export function Dashboard({ loadJobs, pollIntervalMs }: DashboardProps) {
+export function Dashboard({ loadJobs, pollIntervalMs, jobActionsApi }: DashboardProps) {
   const auth = useAuth();
-  const { state, retry } = useJobs({ loadJobs, pollIntervalMs });
+  // Subir este contador vuelve a cargar la lista (tras volver a lanzar, regenerar o eliminar).
+  const [refreshKey, setRefreshKey] = useState(0);
+  const { state, retry } = useJobs({ loadJobs, pollIntervalMs, refreshKey });
   const firstName = auth.user.displayName.trim().split(/\s+/)[0] ?? '';
   const canCreate = auth.can('job:create');
+  const canManage = auth.can('job:manage');
 
   return (
     <main className="page">
@@ -83,12 +90,26 @@ export function Dashboard({ loadJobs, pollIntervalMs }: DashboardProps) {
         </section>
       )}
 
-      {state.kind === 'ready' && state.jobs.length > 0 && <ReadyContent jobs={state.jobs} />}
+      {state.kind === 'ready' && state.jobs.length > 0 && (
+        <ReadyContent
+          jobs={state.jobs}
+          canManage={canManage}
+          onChanged={() => setRefreshKey((value) => value + 1)}
+          jobActionsApi={jobActionsApi}
+        />
+      )}
     </main>
   );
 }
 
-function ReadyContent({ jobs }: { jobs: JobSummary[] }) {
+type ReadyContentProps = {
+  jobs: JobSummary[];
+  canManage: boolean;
+  onChanged: () => void;
+  jobActionsApi?: JobActionsApi;
+};
+
+function ReadyContent({ jobs, canManage, onChanged, jobActionsApi }: ReadyContentProps) {
   const summary = summarizeJobs(jobs);
   const attention = attentionJobs(jobs);
   const recent = recentJobs(jobs, RECENT_LIMIT);
@@ -130,7 +151,15 @@ function ReadyContent({ jobs }: { jobs: JobSummary[] }) {
         </div>
         <ul className="job-list">
           {recent.map((job) => (
-            <JobRow key={job.id} job={job} />
+            <JobRow
+              key={job.id}
+              job={job}
+              actions={
+                canManage ? (
+                  <JobActions job={job} onChanged={onChanged} api={jobActionsApi} />
+                ) : undefined
+              }
+            />
           ))}
         </ul>
       </section>

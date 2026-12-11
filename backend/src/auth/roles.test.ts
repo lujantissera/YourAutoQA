@@ -6,6 +6,7 @@ const EXPECTED: Record<Action, Record<Role, boolean>> = {
   'job:read': { Admin: true, 'QA Controller': true, 'QA Executer': true, Pending: false },
   'job:create': { Admin: true, 'QA Controller': true, 'QA Executer': false, Pending: false },
   'job:clarify': { Admin: true, 'QA Controller': true, 'QA Executer': false, Pending: false },
+  'job:manage': { Admin: true, 'QA Controller': true, 'QA Executer': false, Pending: false },
   'admin:manage': { Admin: true, 'QA Controller': false, 'QA Executer': false, Pending: false },
 };
 

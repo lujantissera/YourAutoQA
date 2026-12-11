@@ -48,6 +48,25 @@ export class InMemoryJobRepository implements JobRepository {
     return structuredClone(updated);
   }
 
+  async reset(id: string): Promise<Job> {
+    const job = this.jobs.get(id);
+    if (!job) throw new Error(`Job ${id} not found`);
+    const fresh: Job = {
+      ...job,
+      status: 'generating',
+      attempts: [],
+      tokensUsed: 0,
+      question: null,
+      failureReason: null,
+    };
+    this.jobs.set(id, fresh);
+    return structuredClone(fresh);
+  }
+
+  async delete(id: string): Promise<boolean> {
+    return this.jobs.delete(id);
+  }
+
   async failInterrupted(reason: string): Promise<number> {
     let count = 0;
     for (const [id, job] of this.jobs) {

@@ -586,3 +586,56 @@ div[role='alert'] p {
     animation: none !important;
   }
 }
+
+/* ---------- Acciones de cada fila del Inicio ---------- */
+.job-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.job-action {
+  min-height: 36px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.job-action:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.job-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.job-action-danger:hover:not(:disabled) {
+  border-color: var(--fail);
+  color: var(--fail);
+}
+
+.job-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.job-actions-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--fail);
+  font-size: 0.875rem;
+}

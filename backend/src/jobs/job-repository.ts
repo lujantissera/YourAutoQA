@@ -9,6 +9,13 @@ export interface JobRepository {
   get(id: string): Promise<Job | undefined>;
   /** Falla si el job no existe. */
   update(id: string, patch: JobPatch): Promise<Job>;
+  /**
+   * Deja el job como recién creado (generating, sin intentos, tokens, pregunta ni motivo). Conserva
+   * id, clave, título y fecha. Falla si el job no existe. Lo usan "volver a lanzar" y "regenerar".
+   */
+  reset(id: string): Promise<Job>;
+  /** Borra el job y sus intentos. Devuelve false si no existía. */
+  delete(id: string): Promise<boolean>;
   /** Los más recientes primero, como máximo JOB_LIST_LIMIT. */
   list(): Promise<JobSummary[]>;
   /**

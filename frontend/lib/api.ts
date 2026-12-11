@@ -117,3 +117,25 @@ export async function clarify(id: string, answer: string): Promise<JobDetail> {
   if (!response.ok) throw await readError(response);
   return toJobDetail((await response.json()) as JobDetailBody);
 }
+
+// Acciones sobre un test ya lanzado (Inicio). Las tres devuelven void: la pantalla vuelve a cargar
+// la lista para ver el nuevo estado, así no hay dos copias del job que puedan desincronizarse.
+
+// Vuelve a ejecutar el código ya generado, sin pasar por el LLM.
+export async function rerunJob(id: string): Promise<void> {
+  const response = await fetch(`/api/jobs/${encodeURIComponent(id)}/rerun`, { method: 'POST' });
+  if (!response.ok) throw await readError(response);
+}
+
+// El agente empieza desde el paso cero con el mismo job.
+export async function regenerateJob(id: string): Promise<void> {
+  const response = await fetch(`/api/jobs/${encodeURIComponent(id)}/regenerate`, {
+    method: 'POST',
+  });
+  if (!response.ok) throw await readError(response);
+}
+
+export async function deleteJob(id: string): Promise<void> {
+  const response = await fetch(`/api/jobs/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (!response.ok) throw await readError(response);
+}
