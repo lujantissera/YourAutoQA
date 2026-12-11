@@ -11,7 +11,7 @@ Trabajo Final de Máster (TFM) del Máster de Desarrollo con IA de BIG school.
 | Aplicación desplegada    | **https://yourautoqa.app**                              |
 | Repositorio              | https://github.com/lujantissera/YourAutoQA              |
 | Slides de la presentación | https://docs.google.com/presentation/d/1xBTfULcoKl3C9MMVKQ60vRGuz1nHxkZr6ytvN41QhH0/edit?usp=sharing |
-| Vídeo explicativo        | En 3 partes, ver [Vídeo](#vídeo)                        |
+| Vídeo explicativo (3 partes) | [Parte 1](https://www.loom.com/share/bbebc90dcf744f8c995bc4860d5f20d0) · [Parte 2](https://www.loom.com/share/f5f6b9b3bd164cb2aeb136677e2e4635) · [Parte 3](https://www.loom.com/share/e57d41e7d25b434d81adf7ed800c1ff8) |
 
 ## Vídeo
 
@@ -21,34 +21,18 @@ La explicación del proyecto, con captura de pantalla, está dividida en **tres 
 2. [Parte 2](https://www.loom.com/share/f5f6b9b3bd164cb2aeb136677e2e4635)
 3. [Parte 3](https://www.loom.com/share/e57d41e7d25b434d81adf7ed800c1ff8)
 
-## Usuario y contraseña de prueba
+## Acceso a la aplicación
 
-La aplicación exige iniciar sesión con una cuenta de **Atlassian**. Hay dos formas de entrar:
-
-### Opción 1: cuenta de prueba (la más rápida)
-
-|            |                                                                  |
-| ---------- | ---------------------------------------------------------------- |
-| Usuario    | `tisseramlujan+PruebaProfesor@gmail.com`                         |
-| Contraseña | `correccionTFM`                                 |
-| Rol        | **QA Controller** (crea tests y responde al agente; no administra usuarios) |
-
-Se recomienta primero iniciar sesion en esta cuenta de atlassian y luego abrir la app
-
-Atlassian puede pedir un **código de verificación por correo** cuando detecta un navegador o dispositivo nuevo, y ese paso no se puede desactivar. El código llega al correo de la autora. Si te lo pide, escribe a **tisseramlujan@gmail.com** y se te enviará el código.
-
-### Opción 2: tu propia cuenta de Atlassian
-
-Crea una cuenta gratuita en https://id.atlassian.com/signup (el código de verificación te llegará a ti). La cuenta necesita tener acceso a **algún sitio de Atlassian** (por ejemplo, un Jira gratuito). Si no lo tiene, Atlassian muestra «Access denied: This app requires access to a User identity site» y no deja entrar; en ese caso usa la opción 1.
+La aplicación exige iniciar sesión con una cuenta de **Atlassian**. Usa tu propia cuenta: crea una gratuita en https://id.atlassian.com/signup. La cuenta necesita tener acceso a **algún sitio de Atlassian** (por ejemplo, un Jira gratuito). Si no lo tiene, Atlassian muestra «Access denied: This app requires access to a User identity site» y no deja entrar.
 
 ### Modo evaluación
 
-Durante la corrección, el servidor está en **modo evaluación** ([D-73](context/04-decisiones.md)): quien entra por primera vez recibe directamente el rol **QA Controller**, sin esperar a que nadie lo apruebe. Fuera de la corrección ese modo se apaga y los usuarios nuevos quedan pendientes de aprobación.
+Cuando está activo, el servidor está en **modo evaluación** ([D-73](context/04-decisiones.md)): quien entra por primera vez recibe directamente el rol **QA Controller**, sin esperar a que nadie lo apruebe. Fuera de la evaluación ese modo se apaga y los usuarios nuevos quedan pendientes de aprobación.
 
 **Cómo probarla:**
 
 1. Abre https://yourautoqa.app y pulsa **Iniciar sesión con Atlassian**.
-2. Entra con la cuenta de prueba (o con la tuya) y acepta el permiso de Atlassian.
+2. Entra con tu cuenta de Atlassian y acepta el permiso.
 3. Ve a **Crear test**, escribe una clave de historia de Jira (por ejemplo `YAQ-1`) y pulsa **Generar test**.
 4. En **Control de tests** verás el progreso en directo: cada intento, el código generado y el resultado.
 
