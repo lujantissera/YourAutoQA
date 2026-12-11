@@ -18,8 +18,16 @@ const failWith = (logs: string, timedOut = false): RunResult => ({
 // Un fallo de entorno (la web no carga, red caída, timeout global) no se arregla cambiando el
 // test ni preguntando al usuario. Ojo: un timeout esperando un SELECTOR no es de entorno.
 describe('isEnvironmentFailure', () => {
-  it('es verdadero si el runner cortó por timeout global (RNF-2)', () => {
-    expect(isEnvironmentFailure(failWith('', true))).toBe(true);
+  // D-76: un timeout global SIN error de red no dice que la app esté caída; suele ser un test
+  // que acumula esperas. Si se llamara "entorno", el LLM nunca vería el log y no podría acortarlo.
+  it('es falso si el runner cortó por timeout global y el log no muestra ningún error de red (RNF-2)', () => {
+    expect(isEnvironmentFailure(failWith('', true))).toBe(false);
+    expect(isEnvironmentFailure(failWith('YAQ-11 Search For Hammer', true))).toBe(false);
+  });
+
+  it('es verdadero si el timeout global llega con un error de red en el log', () => {
+    const logs = 'page.goto: net::ERR_NAME_NOT_RESOLVED at https://example.invalid/';
+    expect(isEnvironmentFailure(failWith(logs, true))).toBe(true);
   });
 
   it('es verdadero si la navegación falla por red (net::ERR_*)', () => {
