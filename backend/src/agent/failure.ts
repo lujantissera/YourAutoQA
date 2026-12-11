@@ -3,9 +3,12 @@ import type { RunResult } from './ports.js';
 import { EMPTY_TEST_LOGS } from './robot-code.js';
 
 // Fallos de entorno: la app no carga o no responde. Cambiar el test no los arregla y el usuario
-// no tiene nada que aclarar. Solo cuentan los timeouts de NAVEGACIÓN (`page.goto`) y el timeout
-// global del runner: un "Timeout esperando un selector" NO está aquí porque ahí el selector
-// puede estar mal, es decir, puede faltar información.
+// no tiene nada que aclarar. Solo cuentan los timeouts de NAVEGACIÓN (`page.goto`) y los errores
+// de red: un "Timeout esperando un selector" NO está aquí porque ahí el selector puede estar mal,
+// es decir, puede faltar información.
+// D-76: el timeout global del runner NO basta por sí solo. Un test que acumula esperas (o busca
+// algo que la web no tiene) también lo agota, y el log queda cortado sin ningún error. Eso es un
+// fallo técnico: el LLM debe verlo y acortar el test. Solo es de entorno si el log lo confirma.
 const ENVIRONMENT_PATTERNS = [
   /net::err_[a-z_]+/i,
   /page\.goto: timeout/i,
@@ -16,7 +19,7 @@ const ENVIRONMENT_PATTERNS = [
 ];
 
 export function isEnvironmentFailure(run: RunResult): boolean {
-  return run.timedOut || ENVIRONMENT_PATTERNS.some((pattern) => pattern.test(run.logs));
+  return ENVIRONMENT_PATTERNS.some((pattern) => pattern.test(run.logs));
 }
 
 // Errores del código generado (sintaxis, keyword inexistente, librería mal importada, respuesta

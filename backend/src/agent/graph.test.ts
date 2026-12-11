@@ -127,8 +127,26 @@ describe('agent graph', () => {
     expect(llm.calls).toHaveLength(1);
   });
 
-  it('un timeout global del runner cuenta como fallo de entorno (RNF-2)', async () => {
-    const timeout: RunResult = { result: 'FAIL', logs: '', timedOut: true };
+  // D-76: sin error de red en el log, el timeout global es un fallo técnico: el LLM corrige
+  // el test (p. ej. acorta las esperas) en vez de abortar con "app inaccesible".
+  it('un timeout global sin error de red se corrige como fallo técnico (RNF-2, D-76)', async () => {
+    const timeout: RunResult = { result: 'FAIL', logs: 'Test', timedOut: true };
+    const { llm, graph, thread, runner } = setup([code(1), code(2)], [timeout, pass]);
+
+    const result = await graph.invoke(input, thread);
+
+    expect(result.status).toBe('done');
+    expect(runner.calls.map((c) => c.robotCode)).toEqual([code(1), code(2)]);
+    expect(llm.calls).toHaveLength(2); // generar + corregir
+    expect(result.attempts[0]?.failureKind).toBe('technical');
+  });
+
+  it('un timeout global con error de red sigue siendo de entorno y aborta si se repite', async () => {
+    const timeout: RunResult = {
+      result: 'FAIL',
+      logs: 'net::ERR_CONNECTION_TIMED_OUT',
+      timedOut: true,
+    };
     const { graph, thread, runner } = setup([code(1)], [timeout, timeout]);
 
     const result = await graph.invoke(input, thread);

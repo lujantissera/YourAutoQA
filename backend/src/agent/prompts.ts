@@ -17,6 +17,10 @@ const ROBOT_CONTEXT = [
   'Use Browser Library (Library    Browser), never SeleniumLibrary.',
   'Open the browser in headless mode: New Browser    chromium    headless=True.',
   'The application URL is the Robot variable ${BASE_URL}: open it with New Page    ${BASE_URL}. Never hardcode URLs.',
+  // D-76: el runner mata el test al llegar al timeout global y entonces no queda ningún error que
+  // analizar. Un test que falla rápido deja un mensaje claro; uno con esperas acumuladas, no.
+  'Make the test fail fast: right after opening the browser use Set Browser Timeout    15s, never wait more than 15s for a single action, and never nest retries (do not wrap waits inside Wait Until Keyword Succeeds or repeat New Page/Reload loops).',
+  'The whole test must finish well within the execution limit, so a missing element fails quickly with a clear error.',
   // Un test omitido hace que Robot salga con código 0 sin haber verificado nada.
   'The test must always run: never use Skip, Skip If or Pass Execution. A skipped test counts as a failure.',
 ].join('\n');
@@ -80,12 +84,21 @@ export function buildGenerateRequest(state: AgentStateType): LlmRequest {
   };
 }
 
+// D-76: tras un timeout global el log está cortado y no trae ningún error. Se lo decimos al modelo
+// para que no busque un fallo que no existe: el test es demasiado lento o espera algo que no hay.
+const TIMEOUT_NOTE =
+  'The run was killed by the global timeout, so the logs are cut off and contain no error. ' +
+  'The test probably waits too long or waits for something that does not exist in the application. ' +
+  'Rewrite it with shorter waits and fewer steps so it fails fast with a clear error, ' +
+  'or answer NEEDS_INFO if the story asks for functionality the application does not seem to have.';
+
 export function buildFixRequest(state: AgentStateType): LlmRequest {
   const logs = state.lastRun?.logs ?? '';
   return {
     system: FIX_RULES,
     user: [
       'The test below failed. Analyse the execution logs and answer following the rules.',
+      ...(state.lastRun?.timedOut ? [TIMEOUT_NOTE] : []),
       describeStory(state),
       `<current_test>\n${state.robotCode}\n</current_test>`,
       `<execution_logs>\n${logs}\n</execution_logs>`,
