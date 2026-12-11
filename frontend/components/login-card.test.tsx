@@ -10,16 +10,17 @@ const failing = async (): Promise<ProviderId[]> => {
 };
 
 describe('LoginCard', () => {
-  it('ofrece iniciar sesión con Atlassian con un enlace (navegación completa, no fetch)', () => {
+  it('ofrece iniciar sesión con Atlassian con un enlace (navegación completa, no fetch)', async () => {
     render(<LoginCard loadProviders={providers(['atlassian'])} />);
-    const link = screen.getByRole('link', { name: /iniciar sesión con atlassian/i });
+    const link = await screen.findByRole('link', { name: /iniciar sesión con atlassian/i });
     expect(link).toHaveAttribute('href', '/api/auth/login');
   });
 
-  it('el botón de Atlassian sale al instante, sin esperar a saber qué más hay', () => {
-    // Una carga que nunca termina: el botón de siempre tiene que estar igualmente.
+  it('mientras no sabe qué proveedores hay, no enseña ningún botón (podría no funcionar)', () => {
+    // Una carga que nunca termina: ni siquiera Atlassian se da por supuesto.
     render(<LoginCard loadProviders={() => new Promise(() => {})} />);
-    expect(screen.getByRole('link', { name: /atlassian/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('si el backend tiene Google configurado, ofrece también entrar con Google', async () => {
@@ -35,10 +36,21 @@ describe('LoginCard', () => {
     expect(screen.queryByRole('link', { name: /google/i })).not.toBeInTheDocument();
   });
 
-  it('si no se puede consultar qué proveedores hay, queda Atlassian y no se muestra ningún error', async () => {
+  it('una instalación sin Atlassian no enseña su botón', async () => {
+    render(<LoginCard loadProviders={providers(['google'])} />);
+    await screen.findByRole('link', { name: /google/i });
+    expect(screen.queryByRole('link', { name: /atlassian/i })).not.toBeInTheDocument();
+  });
+
+  it('si no se puede consultar qué proveedores hay, lo dice y no inventa botones', async () => {
     render(<LoginCard loadProviders={failing} />);
-    expect(await screen.findByRole('link', { name: /atlassian/i })).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no pudimos cargar/i);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('si el backend no ofrece ningún proveedor, da el mismo aviso', async () => {
+    render(<LoginCard loadProviders={providers([])} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no pudimos cargar/i);
   });
 
   it('no pide contraseñas propias y lo dice (US-01.6)', () => {

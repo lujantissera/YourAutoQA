@@ -98,7 +98,7 @@ Orden pensado para que haya algo enseñable pronto y para que el RAG nazca ya ai
 | **Re-ejecución y regresión programada** de los tests generados (US-02.6) | Alto | Convierte la herramienta en suite viva, no en generador de una vez |
 | **Autocuración**: si un test aprobado falla por cambio de UI, el agente lo repara | Alto | Reutiliza el bucle de corrección |
 | **Panel de métricas por empresa**: tasa de PASS, coste, tiempo | Medio | Se calcula con `GET /jobs` como hoy (D-65) |
-| **Login Google / Microsoft** (la tabla `linked_accounts` ya lo prevé) | Medio | Muchas empresas no usan Atlassian como identidad |
+| ~~**Login Google / Microsoft**~~ — hecho (RNF-10, D-75); Atlassian también es ya opcional | Medio | Muchas empresas no usan Atlassian como identidad |
 | **Registro de auditoría** (quién hizo qué) | Medio | Lo pedirá cualquier empresa |
 | **Notificaciones** (Slack/Teams/correo) cuando un job pide aclaración o termina | Medio | |
 | **Planes y facturación** | Bajo ahora | Solo si hay clientes de pago; antes bastan las cuotas |
