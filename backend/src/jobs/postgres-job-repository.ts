@@ -29,6 +29,7 @@ interface AttemptRow {
   logs: string;
   timed_out: boolean;
   failure_kind: FailureKind | null;
+  explanation: string | null;
 }
 
 const UUID_FORMAT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -50,6 +51,7 @@ const toAttempt = (row: AttemptRow): AttemptRecord => ({
   robotCode: row.robot_code,
   run: { result: row.result, logs: row.logs, timedOut: row.timed_out },
   failureKind: row.failure_kind,
+  explanation: row.explanation,
 });
 
 // Guarda los jobs en PostgreSQL (tablas `jobs` y `job_attempts`, ver backend/migrations).
@@ -86,7 +88,7 @@ export class PostgresJobRepository implements JobRepository {
     if (!row) return undefined;
 
     const attempts = await this.pool.query<AttemptRow>(
-      `SELECT id, attempt, robot_code, result, logs, timed_out, failure_kind
+      `SELECT id, attempt, robot_code, result, logs, timed_out, failure_kind, explanation
          FROM job_attempts WHERE job_id = $1 ORDER BY id`,
       [id],
     );
@@ -130,15 +132,16 @@ export class PostgresJobRepository implements JobRepository {
       // actualizan y los nuevos se añaden ("upsert").
       for (const attempt of patch.attempts ?? []) {
         await client.query(
-          `INSERT INTO job_attempts (job_id, id, attempt, robot_code, result, logs, timed_out, failure_kind)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+          `INSERT INTO job_attempts (job_id, id, attempt, robot_code, result, logs, timed_out, failure_kind, explanation)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
            ON CONFLICT (job_id, id) DO UPDATE SET
              attempt = EXCLUDED.attempt,
              robot_code = EXCLUDED.robot_code,
              result = EXCLUDED.result,
              logs = EXCLUDED.logs,
              timed_out = EXCLUDED.timed_out,
-             failure_kind = EXCLUDED.failure_kind`,
+             failure_kind = EXCLUDED.failure_kind,
+             explanation = EXCLUDED.explanation`,
           [
             id,
             attempt.id,
@@ -148,6 +151,7 @@ export class PostgresJobRepository implements JobRepository {
             attempt.run.logs,
             attempt.run.timedOut,
             attempt.failureKind,
+            attempt.explanation,
           ],
         );
       }
@@ -160,6 +164,37 @@ export class PostgresJobRepository implements JobRepository {
       client.release();
     }
     return this.mustGet(id);
+  }
+
+  async reset(id: string): Promise<Job> {
+    if (!UUID_FORMAT.test(id)) throw notFound(id);
+
+    // Transacción: o se borran los intentos Y se reinician los campos, o no cambia nada.
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await client.query(
+        `UPDATE jobs SET status = 'generating', tokens_used = 0, question = NULL, failure_reason = NULL
+          WHERE id = $1`,
+        [id],
+      );
+      if (result.rowCount === 0) throw notFound(id);
+      await client.query('DELETE FROM job_attempts WHERE job_id = $1', [id]);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+    return this.mustGet(id);
+  }
+
+  async delete(id: string): Promise<boolean> {
+    if (!UUID_FORMAT.test(id)) return false;
+    // Los intentos se borran solos: job_attempts tiene ON DELETE CASCADE.
+    const result = await this.pool.query('DELETE FROM jobs WHERE id = $1', [id]);
+    return (result.rowCount ?? 0) > 0;
   }
 
   async failInterrupted(reason: string): Promise<number> {

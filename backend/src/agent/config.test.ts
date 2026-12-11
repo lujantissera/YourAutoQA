@@ -9,6 +9,7 @@ describe('loadAgentConfig (RNF-1, RNF-2, D-22, D-40, D-42)', () => {
       executionTimeoutSeconds: 120,
       maxClarifications: 3,
       storyCheck: true,
+      explainFailures: true,
     });
   });
 
@@ -26,6 +27,7 @@ describe('loadAgentConfig (RNF-1, RNF-2, D-22, D-40, D-42)', () => {
       executionTimeoutSeconds: 60,
       maxClarifications: 1,
       storyCheck: true,
+      explainFailures: true,
     });
   });
 
@@ -52,5 +54,15 @@ describe('loadAgentConfig (RNF-1, RNF-2, D-22, D-40, D-42)', () => {
     ['', true],
   ])('STORY_CHECK=%j da storyCheck=%s (solo "false" lo desactiva)', (value, expected) => {
     expect(loadAgentConfig({ STORY_CHECK: value }).storyCheck).toBe(expected);
+  });
+
+  // D-77: explicar cada fallo cuesta una llamada al modelo barato por intento fallido.
+  it.each([
+    ['false', false],
+    ['true', true],
+    ['0', true],
+    ['', true],
+  ])('EXPLAIN_FAILURES=%j da explainFailures=%s (solo "false" lo desactiva)', (value, expected) => {
+    expect(loadAgentConfig({ EXPLAIN_FAILURES: value }).explainFailures).toBe(expected);
   });
 });

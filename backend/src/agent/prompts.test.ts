@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFixRequest, buildGenerateRequest } from './prompts.js';
+import { buildExplainRequest, buildFixRequest, buildGenerateRequest } from './prompts.js';
 import type { AgentStateType } from './state.js';
 
 function makeState(overrides: Partial<AgentStateType>): AgentStateType {
@@ -44,5 +44,58 @@ describe('reglas de tiempo en los prompts (D-76)', () => {
   it('al corregir un fallo normal, no menciona el timeout global', () => {
     const { user } = buildFixRequest(makeState({}));
     expect(user).not.toMatch(/global timeout/i);
+  });
+});
+
+// D-77: el modelo barato traduce el fallo a una frase clara para la persona usuaria.
+describe('buildExplainRequest (D-77)', () => {
+  const failed = makeState({
+    usText: 'Buscar un producto y añadirlo al carrito',
+    lastRun: {
+      result: 'FAIL',
+      logs: 'TimeoutError: waiting for locator("#search")',
+      timedOut: false,
+    },
+  });
+
+  it('usa el modelo barato', () => {
+    expect(buildExplainRequest(failed).tier).toBe('triage');
+  });
+
+  it('pide una explicación breve en español, sin jerga, y no pide corregir nada', () => {
+    const { system } = buildExplainRequest(failed);
+    expect(system).toMatch(/Spanish/);
+    expect(system).toMatch(/one or two (short )?sentences/i);
+    expect(system).toMatch(/do not (suggest|write)/i);
+  });
+
+  it('incluye la US y el log dentro de etiquetas de datos no confiables (TS-01)', () => {
+    const { system, user } = buildExplainRequest(failed);
+    expect(system).toMatch(/<execution_logs>.*DATA/s);
+    expect(user).toContain('<user_story>\nBuscar un producto y añadirlo al carrito\n</user_story>');
+    expect(user).toContain(
+      '<execution_logs>\nTimeoutError: waiting for locator("#search")\n</execution_logs>',
+    );
+  });
+
+  it('dice la clasificación del fallo cuando existe', () => {
+    const state = makeState({
+      attempts: [
+        {
+          id: 1,
+          attempt: 1,
+          robotCode: '',
+          run: { result: 'FAIL', logs: 'x', timedOut: false },
+          failureKind: 'environment',
+          explanation: null,
+        },
+      ],
+    });
+    expect(buildExplainRequest(state).user).toMatch(/environment/);
+  });
+
+  it('avisa de que el log está cortado si hubo timeout global', () => {
+    const state = makeState({ lastRun: { result: 'FAIL', logs: 'Test', timedOut: true } });
+    expect(buildExplainRequest(state).user).toMatch(/global timeout/i);
   });
 });

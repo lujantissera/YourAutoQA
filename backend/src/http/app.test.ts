@@ -3,7 +3,7 @@ import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import type { AgentConfig } from '../agent/config.js';
 import { buildGraph } from '../agent/graph.js';
-import type { JiraPort, RunResult, UserStory } from '../agent/ports.js';
+import type { JiraPort, RunnerPort, RunResult, UserStory } from '../agent/ports.js';
 import { FakeLlm, FakeRunner } from '../agent/testing/fakes.js';
 import { AuthService } from '../auth/auth-service.js';
 import { InMemoryAuthRepository } from '../auth/in-memory-auth-repository.js';
@@ -28,6 +28,7 @@ const config: AgentConfig = {
   executionTimeoutSeconds: 120,
   maxClarifications: 3,
   storyCheck: false,
+  explainFailures: false,
 };
 const pass: RunResult = { result: 'PASS', logs: 'ok', timedOut: false };
 
@@ -38,6 +39,8 @@ interface SetupOptions {
   llmTexts?: string[];
   /** Resultados guionizados del runner (por defecto, un solo PASS). */
   runs?: RunResult[];
+  /** Un runner propio (por ejemplo, uno que no termina) en lugar del guionizado. */
+  runner?: RunnerPort;
   config?: Partial<AgentConfig>;
 }
 
@@ -46,7 +49,7 @@ interface SetupOptions {
 async function setup(options: SetupOptions = {}) {
   const graph = buildGraph({
     llm: new FakeLlm(options.llmTexts ?? ['*** Test Cases ***\nTest 1']),
-    runner: new FakeRunner(options.runs ?? [pass]),
+    runner: options.runner ?? new FakeRunner(options.runs ?? [pass]),
     config: { ...config, ...options.config },
   });
   const jobService = new JobService({
@@ -232,6 +235,107 @@ describe('GET /jobs', () => {
       attemptCount: 1,
     });
     expect(response.body.jobs[0]).not.toHaveProperty('attempts');
+  });
+});
+
+describe('acciones sobre un test ya lanzado: rerun, regenerate y delete', () => {
+  const fail: RunResult = { result: 'FAIL', logs: 'Element not found', timedOut: false };
+  const missing = '22222222-2222-4222-8222-222222222222';
+
+  // Un job que ya terminó en fail (un único intento permitido); el siguiente resultado del runner es PASS.
+  async function failedJob() {
+    const context = await setup({
+      llmTexts: ['*** Test Cases ***\nTest 1', '*** Test Cases ***\nTest 2'],
+      runs: [fail, pass],
+      config: { maxAttempts: 1 },
+    });
+    const created = await request(context.app).post('/jobs').send({ issueKey: 'YAQ-1' });
+    await context.jobService.idle();
+    const id = created.body.id as string;
+    expect((await request(context.app).get(`/jobs/${id}`)).body.status).toBe('fail');
+    return { ...context, id };
+  }
+
+  it('POST /jobs/:id/rerun responde 202 con el job en marcha y acaba en done sin llamar de nuevo al LLM', async () => {
+    const { app, jobService, id } = await failedJob();
+
+    const response = await request(app).post(`/jobs/${id}/rerun`);
+    await jobService.idle();
+
+    expect(response.status).toBe(202);
+    expect(response.body).toMatchObject({ id, status: 'running', attempts: [] });
+    const finished = await request(app).get(`/jobs/${id}`);
+    expect(finished.body).toMatchObject({ status: 'done' });
+  });
+
+  it('POST /jobs/:id/regenerate responde 202 con el job reiniciado y acaba en done', async () => {
+    const { app, jobService, id } = await failedJob();
+
+    const response = await request(app).post(`/jobs/${id}/regenerate`);
+    await jobService.idle();
+
+    expect(response.status).toBe(202);
+    expect(response.body).toMatchObject({ id, status: 'generating', attempts: [] });
+    expect((await request(app).get(`/jobs/${id}`)).body.status).toBe('done');
+  });
+
+  it('DELETE /jobs/:id responde 204 y el job desaparece', async () => {
+    const { app, id } = await failedJob();
+
+    const response = await request(app).delete(`/jobs/${id}`);
+
+    expect(response.status).toBe(204);
+    expect((await request(app).get(`/jobs/${id}`)).status).toBe(404);
+    expect((await request(app).get('/jobs')).body.jobs).toEqual([]);
+  });
+
+  it.each([
+    ['post', 'rerun'],
+    ['post', 'regenerate'],
+    ['delete', ''],
+  ] as const)(
+    '%s /jobs/:id/%s con un id que no existe responde 404 job_not_found',
+    async (method, action) => {
+      const { app } = await setup();
+
+      const response = await request(app)[method](`/jobs/${missing}${action && '/' + action}`);
+
+      expect(response.status).toBe(404);
+      expect(response.body.error.code).toBe('job_not_found');
+    },
+  );
+
+  it('con el job en marcha responde 409 job_busy (en las tres acciones)', async () => {
+    // El runner no termina nunca: el job se queda en marcha todo el test.
+    const neverEnds: RunnerPort = { run: () => new Promise<RunResult>(() => undefined) };
+    const { app } = await setup({ runner: neverEnds });
+    const created = await request(app).post('/jobs').send({ issueKey: 'YAQ-1' });
+    const id = created.body.id as string;
+    expect(created.body.status).toBe('generating');
+
+    for (const [method, url] of [
+      ['post', `/jobs/${id}/rerun`],
+      ['post', `/jobs/${id}/regenerate`],
+      ['delete', `/jobs/${id}`],
+    ] as const) {
+      const response = await request(app)[method](url);
+      expect(response.status, `${method} ${url}`).toBe(409);
+      expect(response.body.error.code).toBe('job_busy');
+    }
+  });
+
+  it('un job que espera respuesta no se puede volver a lanzar: 409 nothing_to_rerun', async () => {
+    const { app, jobService } = await setup({
+      llmTexts: [JSON.stringify({ ready: false, question: '¿Qué credenciales?' })],
+      config: { storyCheck: true },
+    });
+    const created = await request(app).post('/jobs').send({ issueKey: 'YAQ-1' });
+    await jobService.idle();
+
+    const response = await request(app).post(`/jobs/${created.body.id}/rerun`);
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe('nothing_to_rerun');
   });
 });
 

@@ -7,7 +7,7 @@ import {
 } from '@langchain/langgraph';
 import { createNodes, type AgentDeps } from './nodes.js';
 import {
-  routeAfterClassify,
+  routeAfterExplain,
   routeAfterFix,
   routeAfterRun,
   routeAfterStoryCheck,
@@ -26,6 +26,7 @@ export function buildGraph(deps: AgentDeps, checkpointer: BaseCheckpointSaver = 
       .addNode('generateTest', nodes.generateTest)
       .addNode('runTest', nodes.runTest)
       .addNode('classifyFailure', nodes.classifyFailure)
+      .addNode('explainFailure', nodes.explainFailure)
       .addNode('fixTest', nodes.fixTest)
       .addNode('askClarification', nodes.askClarification)
       .addNode('markDone', nodes.markDone)
@@ -41,11 +42,15 @@ export function buildGraph(deps: AgentDeps, checkpointer: BaseCheckpointSaver = 
       // Rombo 1: la función decide y el mapa traduce su respuesta al nombre del nodo destino.
       .addConditionalEdges('runTest', (state) => routeAfterRun(state, deps.config), {
         done: 'markDone',
-        fail: 'markFailed',
+        fail: 'explainFailure', // D-77: el último fallo también se explica antes de cerrar
         classify: 'classifyFailure',
       })
+      // D-77: cada fallo se explica en lenguaje claro DESPUÉS de clasificarlo. El nodo solo explica;
+      // la ruta la sigue decidiendo el rombo 2 (que ahora sale de aquí) y es la de siempre.
+      .addEdge('classifyFailure', 'explainFailure')
       // Rombo 2. `retry` vuelve a ejecutar el mismo test sin pasar por el LLM (fallo de entorno).
-      .addConditionalEdges('classifyFailure', (state) => routeAfterClassify(state, deps.config), {
+      // Un intento sin clasificar (llegó por un límite) solo puede cerrar el job.
+      .addConditionalEdges('explainFailure', (state) => routeAfterExplain(state, deps.config), {
         fix: 'fixTest',
         ask: 'askClarification',
         retry: 'runTest',

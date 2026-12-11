@@ -1,10 +1,12 @@
 import { interrupt } from '@langchain/langgraph';
 import type { AgentConfig } from './config.js';
+import { cleanExplanation } from './explanation.js';
 import { isCodeError, isEnvironmentFailure, isRepeatedError } from './failure.js';
 import { parseCannotTest } from './cannot-test.js';
 import { parseNeedsInfo } from './needs-info.js';
 import type { LlmPort, LlmResponse, RunnerPort, RunResult } from './ports.js';
 import {
+  buildExplainRequest,
   buildFixRequest,
   buildGenerateRequest,
   buildQuestionRequest,
@@ -74,6 +76,7 @@ export function createNodes({ llm, runner, config }: AgentDeps) {
         robotCode: state.robotCode,
         run,
         failureKind: null,
+        explanation: null,
       };
       return { attempt, lastRun: run, status: 'running', attempts: [record] };
     },
@@ -117,6 +120,27 @@ export function createNodes({ llm, runner, config }: AgentDeps) {
         tokensUsed: tokensOf(response),
         status: 'awaiting_clarification',
         attempts: [{ ...current, failureKind: 'missing_info' }],
+      };
+    },
+
+    // D-77: el modelo barato traduce el fallo a una frase clara y se guarda en el intento.
+    // Solo EXPLICA: no toca `failureKind` ni la ruta, que decide el rombo (determinista).
+    // Es "best-effort" (como la limpieza de D-71): si falla la llamada, el intento queda sin
+    // explicación y el job sigue igual; una explicación nunca debe cambiar el resultado.
+    async explainFailure(state: AgentStateType): Promise<StateUpdate> {
+      if (!config.explainFailures) return {};
+      const current = state.attempts.at(-1);
+      if (!current) throw new Error('explainFailure called without any recorded attempt');
+
+      let response: LlmResponse;
+      try {
+        response = await llm.generate(buildExplainRequest(state));
+      } catch {
+        return {};
+      }
+      return {
+        tokensUsed: tokensOf(response),
+        attempts: [{ ...current, explanation: cleanExplanation(response.text) }],
       };
     },
 

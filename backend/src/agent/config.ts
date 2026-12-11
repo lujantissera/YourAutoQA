@@ -11,6 +11,8 @@ export interface AgentConfig {
   maxClarifications: number;
   /** Si true, antes de generar se comprueba que la US tenga información suficiente (D-40). */
   storyCheck: boolean;
+  /** Si true, cada intento fallido se explica en lenguaje claro con el modelo barato (D-77). */
+  explainFailures: boolean;
 }
 
 // Un número positivo de una variable de entorno; si falta o no es válido, el valor por defecto.
@@ -33,5 +35,6 @@ export function loadAgentConfig(env: Record<string, string | undefined>): AgentC
     executionTimeoutSeconds: positiveNumber(env, 'EXECUTION_TIMEOUT_SECONDS', 120),
     maxClarifications: positiveNumber(env, 'MAX_CLARIFICATIONS', 3),
     storyCheck: env.STORY_CHECK !== 'false', // activado salvo STORY_CHECK=false
+    explainFailures: env.EXPLAIN_FAILURES !== 'false', // activado salvo EXPLAIN_FAILURES=false
   };
 }

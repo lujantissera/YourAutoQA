@@ -6,7 +6,7 @@ export type Role = (typeof ROLES)[number];
 // El valor `Pending` es el del backend; a la persona usuaria se le enseña algo que se entienda.
 export const roleLabel = (role: Role): string =>
   role === 'Pending' ? 'Sin acceso (pendiente)' : role;
-export type Action = 'job:read' | 'job:create' | 'job:clarify' | 'admin:manage';
+export type Action = 'job:read' | 'job:create' | 'job:clarify' | 'job:manage' | 'admin:manage';
 
 // Lo que devuelve GET /auth/me. `permissions` lo calcula el backend a partir del rol: la interfaz
 // solo lo usa para decidir qué mostrar; la seguridad real la aplica el backend en cada petición.

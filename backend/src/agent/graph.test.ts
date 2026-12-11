@@ -2,7 +2,7 @@ import { Command } from '@langchain/langgraph';
 import { describe, expect, it } from 'vitest';
 import type { AgentConfig } from './config.js';
 import { buildGraph } from './graph.js';
-import type { RunResult } from './ports.js';
+import type { LlmPort, RunResult } from './ports.js';
 import { FakeLlm, FakeRunner } from './testing/fakes.js';
 
 // storyCheck desactivado por defecto: así los tests de generar/ejecutar/corregir no cuentan esa llamada.
@@ -12,6 +12,8 @@ const baseConfig: AgentConfig = {
   executionTimeoutSeconds: 120,
   maxClarifications: 3,
   storyCheck: false,
+  // Igual que storyCheck: desactivado por defecto para no contar su llamada al modelo en los demás tests.
+  explainFailures: false,
 };
 const pass: RunResult = { result: 'PASS', logs: 'ok', timedOut: false };
 const fail = (logs: string): RunResult => ({ result: 'FAIL', logs, timedOut: false });
@@ -463,5 +465,121 @@ describe('agent graph', () => {
     expect(result.status).toBe('done');
     expect(runner.calls).toHaveLength(4);
     expect(result.attempts.map((a) => a.id)).toEqual([1, 2, 3, 4]);
+  });
+
+  // D-77: tras clasificar cada fallo, el modelo barato lo explica en español. Solo explica: no
+  // decide la ruta, que sigue siendo determinista.
+  describe('explicación de cada fallo (D-77)', () => {
+    const explain = { explainFailures: true };
+
+    it('explica cada intento fallido y guarda la explicación en su registro', async () => {
+      const { llm, graph, thread } = setup(
+        [code(1), 'La página no tiene un campo de búsqueda.', code(2)],
+        [fail('search input not found'), pass],
+        explain,
+      );
+
+      const result = await graph.invoke(input, thread);
+
+      expect(result.status).toBe('done');
+      expect(result.attempts[0]?.explanation).toBe('La página no tiene un campo de búsqueda.');
+      expect(result.attempts[1]?.explanation).toBeNull(); // el intento que pasa no se explica
+      expect(llm.calls).toHaveLength(3); // generar + explicar + corregir
+      expect(llm.calls[1]?.tier).toBe('triage'); // modelo barato
+      expect(llm.calls[1]?.user).toContain('search input not found'); // ve el log
+    });
+
+    it('la explicación se hace después de clasificar y conserva la clasificación', async () => {
+      const { graph, thread } = setup(
+        [code(1), 'No se encontró el elemento.', code(2)],
+        [fail('element not found'), pass],
+        explain,
+      );
+
+      const result = await graph.invoke(input, thread);
+
+      expect(result.attempts[0]?.failureKind).toBe('technical');
+      expect(result.attempts[0]?.explanation).toBe('No se encontró el elemento.');
+    });
+
+    it('el último intento, el que agota el máximo, también se explica', async () => {
+      const { graph, thread, runner } = setup(
+        [code(1), 'Explicación 1.', code(2), 'Explicación 2.'],
+        [fail('a not found'), fail('b not found')],
+        { ...explain, maxAttempts: 2 },
+      );
+
+      const result = await graph.invoke(input, thread);
+
+      expect(result.status).toBe('fail');
+      expect(result.failureReason).toMatch(/maximum number of attempts/i);
+      expect(runner.calls).toHaveLength(2);
+      expect(result.attempts[1]?.explanation).toBe('Explicación 2.');
+    });
+
+    it('las llamadas de explicación suman a los tokens del job (TS-02)', async () => {
+      const { graph, thread } = setup(
+        [code(1), 'Explicación.', code(2)],
+        [fail('x not found'), pass],
+        explain,
+      );
+
+      const result = await graph.invoke(input, thread);
+
+      expect(result.tokensUsed).toBe(450); // 3 llamadas x (100 + 50)
+    });
+
+    it('con explainFailures desactivado no hay ninguna llamada extra', async () => {
+      const { llm, graph, thread } = setup([code(1), code(2)], [fail('x not found'), pass]);
+
+      const result = await graph.invoke(input, thread);
+
+      expect(llm.calls).toHaveLength(2);
+      expect(result.attempts[0]?.explanation).toBeNull();
+    });
+
+    it('si la explicación falla, el job sigue igual y el intento queda sin explicación', async () => {
+      const fake = new FakeLlm([code(1), code(2)]);
+      const llm: LlmPort = {
+        generate: (request) => {
+          if (request.tier === 'triage') return Promise.reject(new Error('OpenAI caído'));
+          return fake.generate(request);
+        },
+      };
+      const runner = new FakeRunner([fail('x not found'), pass]);
+      const graph = buildGraph({ llm, runner, config: { ...baseConfig, ...explain } });
+
+      const result = await graph.invoke(input, { configurable: { thread_id: 'job-1' } });
+
+      expect(result.status).toBe('done');
+      expect(result.attempts[0]?.explanation).toBeNull();
+    });
+
+    it('una respuesta vacía del modelo no deja una explicación vacía', async () => {
+      const { graph, thread } = setup(
+        [code(1), '   ', code(2)],
+        [fail('x not found'), pass],
+        explain,
+      );
+
+      const result = await graph.invoke(input, thread);
+
+      expect(result.attempts[0]?.explanation).toBeNull();
+    });
+
+    it('un fallo de entorno también se explica y se reintenta igual', async () => {
+      const env = fail('page.goto: net::ERR_CONNECTION_REFUSED');
+      const { graph, thread, runner } = setup(
+        [code(1), 'La web no responde.'],
+        [env, pass],
+        explain,
+      );
+
+      const result = await graph.invoke(input, thread);
+
+      expect(result.status).toBe('done');
+      expect(runner.calls).toHaveLength(2);
+      expect(result.attempts[0]?.explanation).toBe('La web no responde.');
+    });
   });
 });

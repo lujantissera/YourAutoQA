@@ -38,6 +38,7 @@ const config: AgentConfig = {
   executionTimeoutSeconds: 120,
   maxClarifications: 3,
   storyCheck: true,
+  explainFailures: false,
 };
 const pass: RunResult = { result: 'PASS', logs: 'ok', timedOut: false };
 const notReady = JSON.stringify({ ready: false, question: '¿Qué credenciales hay que usar?' });

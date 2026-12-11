@@ -39,6 +39,12 @@ function failureReasonFor(error: unknown): string {
 const DOCKER_REASON = 'Docker is not available. Start Docker and try again.';
 const INTERRUPTED_REASON = 'The server restarted while the agent was running.';
 
+const jobNotFound = (): JobError => new JobError('job_not_found', 'Job not found.');
+const jobBusy = (): JobError =>
+  new JobError('job_busy', 'The agent is still working on this job. Wait for it to finish.');
+const nothingToRerun = (): JobError =>
+  new JobError('nothing_to_rerun', 'This job has no generated test to run again.');
+
 const notAwaiting = (): JobError =>
   new JobError('not_awaiting_clarification', 'The job is not waiting for an answer.');
 
@@ -60,12 +66,16 @@ function toPatch(state: Partial<AgentStateType>): JobPatch {
 type GraphInput = Parameters<AgentGraph['stream']>[0];
 
 // Reanudar un job pausado solo necesita la respuesta (`resume`); el resto del `Command` no se usa.
+const threadConfig = (jobId: string) => ({ configurable: { thread_id: jobId } });
+
 const resumeWith = (answer: string): GraphInput => new Command({ resume: answer }) as GraphInput;
 
 export class JobService {
   private readonly running = new Set<Promise<void>>();
   // Jobs que se están reanudando ahora mismo: evita reanudar dos veces con un doble envío.
   private readonly resuming = new Set<string>();
+  // Jobs que están siendo relanzados, regenerados o borrados: mismo motivo que `resuming`.
+  private readonly changing = new Set<string>();
 
   constructor(private readonly deps: JobServiceDeps) {}
 
@@ -117,6 +127,58 @@ export class JobService {
     }
   }
 
+  // "Volver a lanzar": ejecuta otra vez el test YA generado, sin pasar por el LLM para generarlo.
+  // Empieza un ciclo nuevo (intentos desde 1). Si vuelve a fallar, el agente lo corrige como siempre.
+  rerun(id: string): Promise<Job> {
+    return this.exclusively(id, async () => {
+      const job = await this.mustGetIdle(id);
+      const robotCode = job.attempts.at(-1)?.robotCode ?? '';
+      if (job.status === 'awaiting_clarification' || robotCode === '') throw nothingToRerun();
+
+      // La US se vuelve a leer antes de tocar nada: si Jira falla, el job queda como estaba.
+      const usText = storyToPrompt(await this.deps.jira.getUserStory(job.issueKey));
+      const config = threadConfig(id);
+      // Las aclaraciones ya dadas se conservan: el agente las necesita si tiene que corregir el test.
+      const { values } = await this.deps.graph.getState(config);
+      const clarifications = (values as Partial<AgentStateType>).clarifications ?? [];
+
+      // Se borra el hilo y se escribe el estado "como si generateTest acabara de terminar": el
+      // siguiente nodo del grafo es runTest, que ejecuta el código sin llamar al LLM.
+      await this.forgetThread(id);
+      const seed: Partial<AgentStateType> = { usText, clarifications, robotCode };
+      await this.deps.graph.updateState(config, seed, 'generateTest');
+
+      await this.deps.repository.reset(id);
+      const updated = await this.deps.repository.update(id, { status: 'running' });
+      this.launch(id, null);
+      return updated;
+    });
+  }
+
+  // "Regenerar": lanza el grafo desde el paso cero con el mismo id, como si el job fuera nuevo.
+  regenerate(id: string): Promise<Job> {
+    return this.exclusively(id, async () => {
+      const job = await this.mustGetIdle(id);
+      const story = await this.deps.jira.getUserStory(job.issueKey);
+
+      // El hilo se borra para que no arrastre intentos, aclaraciones ni una pausa pendiente.
+      await this.forgetThread(id);
+      const updated = await this.deps.repository.reset(id);
+      this.launch(id, { usText: storyToPrompt(story) });
+      return updated;
+    });
+  }
+
+  // Borra el job y su hilo del agente. Un job en marcha no se borra: su ejecución seguiría
+  // escribiendo en un job que ya no existe.
+  async delete(id: string): Promise<void> {
+    await this.exclusively(id, async () => {
+      await this.mustGetIdle(id);
+      await this.forgetThread(id);
+      await this.deps.repository.delete(id);
+    });
+  }
+
   // Para llamar al arrancar el servidor: los jobs que estaban en marcha cuando se apagó ya no los
   // ejecuta nadie, así que se marcan como fallidos en vez de quedarse "en marcha" para siempre.
   recoverInterrupted(): Promise<number> {
@@ -126,6 +188,31 @@ export class JobService {
   /** Espera a que terminen (o se pausen) los jobs en curso. Útil en tests y al apagar el servidor. */
   async idle(): Promise<void> {
     await Promise.all(this.running);
+  }
+
+  // Anota el id ANTES de cualquier `await` (igual que clarify): un doble clic no ejecuta la acción dos veces.
+  private async exclusively<T>(id: string, action: () => Promise<T>): Promise<T> {
+    if (this.changing.has(id) || this.resuming.has(id)) throw jobBusy();
+    this.changing.add(id);
+    try {
+      return await action();
+    } finally {
+      this.changing.delete(id);
+    }
+  }
+
+  // El job, que debe existir y no estar trabajando el agente (generating/running).
+  private async mustGetIdle(id: string): Promise<Job> {
+    const job = await this.deps.repository.get(id);
+    if (!job) throw jobNotFound();
+    if (job.status === 'generating' || job.status === 'running') throw jobBusy();
+    return job;
+  }
+
+  // Olvida lo que LangGraph guardó de este job (su "en qué paso va"). Sin checkpointer no hay nada.
+  private async forgetThread(id: string): Promise<void> {
+    const checkpointer = this.deps.graph.checkpointer;
+    if (typeof checkpointer === 'object') await checkpointer.deleteThread(id);
   }
 
   // Lanza el agente en segundo plano y lo apunta en `running` mientras dura (para `idle`).
@@ -143,10 +230,7 @@ export class JobService {
     try {
       // thread_id = id del job: el checkpointer guarda la conversación de cada job por separado.
       // streamMode 'values' emite el estado completo tras cada paso, y así el job va avanzando.
-      const states = await graph.stream(input, {
-        configurable: { thread_id: jobId },
-        streamMode: 'values',
-      });
+      const states = await graph.stream(input, { ...threadConfig(jobId), streamMode: 'values' });
       for await (const state of states) {
         await repository.update(jobId, toPatch(state));
       }

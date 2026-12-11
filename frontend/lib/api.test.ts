@@ -1,4 +1,13 @@
-import { ApiError, clarify, createJob, getJob, listJobs } from './api';
+import {
+  ApiError,
+  clarify,
+  createJob,
+  deleteJob,
+  getJob,
+  listJobs,
+  regenerateJob,
+  rerunJob,
+} from './api';
 
 // Sustituye fetch por un falso: los tests nunca llaman al backend real.
 const mockFetch = vi.fn();
@@ -124,6 +133,7 @@ const jobDetailBody = {
       robotCode: '*** Test Cases ***',
       run: { result: 'FAIL', logs: 'Element not found', timedOut: false },
       failureKind: 'missing_info',
+      explanation: 'El test no encuentra el formulario de acceso.',
     },
   ],
   tokensUsed: 300,
@@ -141,6 +151,7 @@ describe('getJob', () => {
     expect(mockFetch).toHaveBeenCalledWith('/api/jobs/job-1', expect.anything());
     expect(job.question).toBe('¿Qué credenciales de prueba debo usar?');
     expect(job.attempts[0]?.run.logs).toBe('Element not found');
+    expect(job.attempts[0]?.explanation).toBe('El test no encuentra el formulario de acceso.');
     expect(job.createdAt).toBeInstanceOf(Date);
   });
 
@@ -185,5 +196,42 @@ describe('clarify', () => {
 
     expect(failure).toBeInstanceOf(ApiError);
     expect(failure).toMatchObject({ code: 'not_awaiting_clarification' });
+  });
+});
+
+describe('rerunJob, regenerateJob y deleteJob', () => {
+  it('rerunJob hace POST a /rerun con el id codificado', async () => {
+    mockFetch.mockResolvedValue(jsonResponse({ id: 'job-1', status: 'running' }, 202));
+
+    await rerunJob('job-1');
+
+    expect(mockFetch).toHaveBeenCalledWith('/api/jobs/job-1/rerun', { method: 'POST' });
+  });
+
+  it('regenerateJob hace POST a /regenerate', async () => {
+    mockFetch.mockResolvedValue(jsonResponse({ id: 'job-1', status: 'generating' }, 202));
+
+    await regenerateJob('job-1');
+
+    expect(mockFetch).toHaveBeenCalledWith('/api/jobs/job-1/regenerate', { method: 'POST' });
+  });
+
+  it('deleteJob hace DELETE y acepta la respuesta 204 sin cuerpo', async () => {
+    mockFetch.mockResolvedValue(new Response(null, { status: 204 }));
+
+    await expect(deleteJob('job-1')).resolves.toBeUndefined();
+
+    expect(mockFetch).toHaveBeenCalledWith('/api/jobs/job-1', { method: 'DELETE' });
+  });
+
+  it('lanzan un ApiError con el código del backend si falla', async () => {
+    mockFetch.mockResolvedValue(
+      jsonResponse({ error: { code: 'job_busy', message: 'Still working.' } }, 409),
+    );
+
+    const failure = await rerunJob('job-1').catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(ApiError);
+    expect(failure).toMatchObject({ code: 'job_busy' });
   });
 });
