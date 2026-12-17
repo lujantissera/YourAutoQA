@@ -47,11 +47,20 @@ export function normalizeError(logs: string): string {
 // comparar el mensaje entero haría que el mismo fallo ("no aparece el elemento") nunca pareciera
 // repetido y el agente gastaría todos los intentos sin preguntar. Si el log no tiene la forma de
 // Robot (p. ej. un error de Docker) no hay primera línea fiable y se compara entero.
+//
+// D-80: dos ajustes tras verlo en producción (YAQ-11). (1) Robot antepone "Setup failed:" o
+// "Teardown failed:" cuando falla esa fase; esa cabecera no dice la causa, así que se salta y se usa
+// la línea siguiente. (2) Playwright nombra en esa línea el verbo que esperaba (`locator.fill`,
+// `locator.waitFor`, `locator.click`...) y el LLM cambia el test para que falle en pasos distintos:
+// es el mismo fallo ("no aparece el elemento a tiempo"), así que el verbo no entra en la firma.
+const PHASE_HEADER = /^(setup|teardown) failed:?$/i;
+
 export function errorSignature(logs: string): string {
   if (!logs.includes('| FAIL |')) return normalizeError(logs);
   const message = extractFailureMessage(logs);
-  const firstLine = message.split(/\r?\n/).find((line) => line.trim() !== '') ?? message;
-  return normalizeError(firstLine);
+  const lines = message.split(/\r?\n/).filter((line) => line.trim() !== '');
+  const cause = lines.find((line) => !PHASE_HEADER.test(line.trim())) ?? lines[0] ?? message;
+  return normalizeError(cause).replace(/locator\.[a-z]+/g, 'locator');
 }
 
 // `previousLogs` es undefined en el primer fallo: no hay nada con qué comparar.
