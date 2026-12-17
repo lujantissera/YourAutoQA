@@ -55,6 +55,21 @@ export function createNodes({ llm, runner, config }: AgentDeps) {
 
     async generateTest(state: AgentStateType): Promise<StateUpdate> {
       const response = await llm.generate(buildGenerateRequest(state));
+
+      // D-81: tras la respuesta del usuario, el modelo puede declarar CANNOT_TEST en vez de generar.
+      // Solo se acepta si el usuario contestó (D-42); sin respuesta es una respuesta no interpretable
+      // y sigue el camino de siempre (US-05.3).
+      const cannotTest = state.clarifications.some((c) => c.role === 'user')
+        ? parseCannotTest(response.text)
+        : null;
+      if (cannotTest !== null) {
+        return {
+          failureKind: 'cannot_test',
+          failureReason: cannotTest,
+          tokensUsed: tokensOf(response),
+        };
+      }
+
       return {
         robotCode: extractRobotCode(response.text) ?? '',
         tokensUsed: tokensOf(response),

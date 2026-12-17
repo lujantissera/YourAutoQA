@@ -5,6 +5,7 @@ import {
   routeAfterClassify,
   routeAfterExplain,
   routeAfterFix,
+  routeAfterGenerate,
   routeAfterRun,
   routeAfterStoryCheck,
 } from './routing.js';
@@ -224,5 +225,17 @@ describe('routeAfterExplain', () => {
   it('un fallo de entorno sin motivo de aborto se reintenta', () => {
     const state = makeState({ attempts: [record('environment')], failureKind: 'environment' });
     expect(routeAfterExplain(state, config)).toBe('retry');
+  });
+});
+
+// D-81: tras generar, un CANNOT_TEST (solo posible si el usuario ya contestó) cierra el job.
+describe('routeAfterGenerate', () => {
+  it('cierra el job si el modelo declaró que la US no se puede cumplir', () => {
+    expect(routeAfterGenerate(makeState({ failureKind: 'cannot_test' }))).toBe('abort');
+  });
+
+  it('ejecuta el test generado en cualquier otro caso', () => {
+    expect(routeAfterGenerate(makeState({ failureKind: null }))).toBe('run');
+    expect(routeAfterGenerate(makeState({ failureKind: 'technical' }))).toBe('run');
   });
 });
