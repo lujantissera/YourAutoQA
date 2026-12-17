@@ -39,7 +39,7 @@ const GUARANTEES = [
     'Roles',
     'Admin, QA Controller y QA Executer. Cada persona ve y hace solo lo que su rol permite.',
   ],
-  ['Sin contraseñas', 'Se entra con la cuenta de Atlassian. Nunca guardamos una contraseña.'],
+  ['Sin contraseñas', 'Se entra con una cuenta que ya tienes. Nunca guardamos una contraseña.'],
   ['Límites claros', 'Máximo de intentos por test y tiempo máximo por ejecución, configurables.'],
   [
     'Cuentas con aprobación',
@@ -91,7 +91,7 @@ export function Landing({ demoHref }: { demoHref: string | null }) {
             </p>
             <div className="lp-actions">
               <Link href="/login" className="lp-button lp-button-primary">
-                Entrar con Atlassian
+                Iniciar sesión
               </Link>
               {demoHref ? (
                 <a href={demoHref} className="lp-button lp-button-quiet">
@@ -249,7 +249,7 @@ export function Landing({ demoHref }: { demoHref: string | null }) {
                 href="/login"
                 className={`lp-button ${demoHref ? 'lp-button-quiet' : 'lp-button-primary'}`}
               >
-                Entrar con Atlassian
+                Iniciar sesión
               </Link>
             </div>
           </div>

@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { Landing } from './landing';
 
 describe('Landing (portada pública)', () => {
-  it('explica qué hace la plataforma y lleva a entrar con Atlassian', () => {
+  it('explica qué hace la plataforma y lleva a iniciar sesión', () => {
     render(<Landing demoHref={null} />);
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/ticket de Jira/i);
-    const enter = screen.getAllByRole('link', { name: 'Entrar con Atlassian' });
+    const enter = screen.getAllByRole('link', { name: 'Iniciar sesión' });
     expect(enter.length).toBeGreaterThan(0);
     for (const link of enter) expect(link).toHaveAttribute('href', '/login');
   });
