@@ -36,6 +36,9 @@ ENV PORT=3001
 COPY --from=build /app/frontend/.next/standalone ./
 # Los archivos estáticos NO van dentro de standalone; hay que copiarlos aparte.
 COPY --from=build /app/frontend/.next/static frontend/.next/static
+# Lo mismo con public/ (el vídeo de la portada en /demo, imágenes...): standalone tampoco lo incluye y
+# sin esta línea esos archivos darían 404 en producción.
+COPY --from=build /app/frontend/public frontend/public
 
 USER node
 EXPOSE 3001
