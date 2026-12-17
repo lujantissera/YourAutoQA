@@ -179,7 +179,7 @@ const waitingFor = (selector: string): string =>
 describe('errorSignature (D-79)', () => {
   it('es la primera línea del mensaje de fallo, normalizada', () => {
     const logs = robotLog('Login', waitingFor('#search'));
-    expect(errorSignature(logs)).toBe('timeouterror: locator.waitfor: timeout #ms exceeded.');
+    expect(errorSignature(logs)).toBe('timeouterror: locator: timeout #ms exceeded.');
   });
 
   it('con un mensaje de una sola línea es ese mensaje', () => {
@@ -207,6 +207,47 @@ describe('isRepeatedError cuando solo cambia el selector (D-79)', () => {
       `TimeoutError: locator.waitFor: Timeout 15000ms exceeded.\n${call}`,
     );
     const after = robotLog('Test', `Error: strict mode violation: 2 elements\n${call}`);
+    expect(isRepeatedError(before, after)).toBe(false);
+  });
+});
+
+// D-80: en producción (YAQ-11) la primera línea cambiaba de intento en intento solo por el verbo de
+// Playwright: `locator.fill`, `locator.waitFor`, `locator.click`... Es el mismo fallo (no aparece el
+// elemento en el tiempo dado), así que el verbo no forma parte de la firma. Además, Robot antepone
+// "Setup failed:" cuando falla el Test Setup: esa cabecera no dice nada de la causa.
+describe('errorSignature: verbo de Playwright y cabecera de Setup (D-80)', () => {
+  const timeoutOn = (verb: string): string =>
+    `TimeoutError: locator.${verb}: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('#x')`;
+
+  it.each(['fill', 'waitFor', 'click', 'press', 'selectOption'])(
+    'locator.%s da la misma firma que locator.fill',
+    (verb) => {
+      expect(errorSignature(robotLog('T', timeoutOn(verb)))).toBe(
+        errorSignature(robotLog('T', timeoutOn('fill'))),
+      );
+    },
+  );
+
+  it('saltea la cabecera "Setup failed:" y usa la línea con la causa', () => {
+    const logs = robotLog('T', `Setup failed:\n${timeoutOn('fill')}`);
+    expect(errorSignature(logs)).toBe('timeouterror: locator: timeout #ms exceeded.');
+  });
+
+  it('también saltea "Teardown failed:"', () => {
+    expect(errorSignature(robotLog('T', "Teardown failed:\nElement 'x' not found"))).toBe(
+      "element 'x' not found",
+    );
+  });
+
+  it('dos fallos de Setup con causas distintas NO son el mismo error', () => {
+    const before = robotLog('T', "Setup failed:\nElement 'a' not found");
+    const after = robotLog('T', "Setup failed:\nElement 'b' not found");
+    expect(isRepeatedError(before, after)).toBe(false);
+  });
+
+  it('un timeout esperando un elemento y un error de otro tipo siguen siendo distintos', () => {
+    const before = robotLog('T', timeoutOn('click'));
+    const after = robotLog('T', 'Error: strict mode violation: 2 elements');
     expect(isRepeatedError(before, after)).toBe(false);
   });
 });
