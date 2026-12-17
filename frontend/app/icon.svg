@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Mismo símbolo que .brand-mark: cuadrado verde con "QA". Es la fuente única del icono. -->
+  <rect width="64" height="64" rx="14" fill="#22c55e" />
+  <text x="32" y="43" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" font-weight="700" fill="#03140a">QA</text>
+</svg>
