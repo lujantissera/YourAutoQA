@@ -329,6 +329,54 @@ Esta épica reúne la mejora de calidad con RAG (evolución, no MVP) y cuatro US
 3. **Dado** que los tests se ejecutan en CI, **cuando** corren, **entonces** nunca llaman al LLM real: usan un doble de prueba.
 4. **Dado** que una PR toca la carpeta `infra/`, **cuando** se ejecuta el CI, **entonces** muestra el resultado de `terraform plan` como información (cuando exista la Fase 7).
 
+## Épica 7 — Portada y primera impresión (v0.2)
+
+Lo que ve alguien que llega a `yourautoqa.app` sin cuenta: reconocer la marca en la pestaña y **ver cómo funciona el producto antes de iniciar sesión**. Propuestas el 2026-12-17; sin implementar. Siguen a D-74 (portada pública) y sustituyen en parte la descartada "demo sin Atlassian" de D-73 (ver *Abiertas* de `04-decisiones.md`).
+
+### US-14 — Reconocer YourAutoQA en la pestaña del navegador
+
+**Requisito:** nuevo (identidad de marca) · **Prioridad:** Should · **Fase:** v0.2
+
+**Como** persona que tiene varias pestañas abiertas **quiero** ver el icono y el nombre de YourAutoQA en la pestaña **para** encontrarla de un vistazo y que el producto se vea cuidado y creíble.
+
+**Criterios de aceptación**
+
+1. **Dado** que abro cualquier pantalla (portada, login o panel), **cuando** miro la pestaña, **entonces** veo el icono de YourAutoQA (el cuadrado verde con "QA" de la barra lateral) y no el globo genérico del navegador.
+2. **Dado** que añado la página a favoritos o a la pantalla de inicio del móvil, **cuando** el sistema pide un icono, **entonces** se usa el de YourAutoQA (versión `apple-icon` de 180×180).
+3. **Dado** que el navegador está en modo claro u oscuro, **cuando** se muestra la pestaña, **entonces** el icono se distingue bien sobre ambos fondos.
+4. **Dado** que cambio de pantalla, **cuando** miro el título de la pestaña, **entonces** empieza por "YourAutoQA" y es coherente entre portada, login y panel.
+5. **Dado** que se comparte el enlace de la portada en Slack, LinkedIn o similares, **cuando** se genera la vista previa, **entonces** muestra el nombre, la descripción y la imagen de la marca (Open Graph). *Could: puede quedar para después.*
+6. El icono sale de **un único archivo fuente** (SVG) del repositorio, sin dependencias nuevas.
+
+**Notas:** Next.js detecta `app/icon.svg` y `app/apple-icon.png` por convención y pone las etiquetas `<link>` solo. Hoy no existe ninguno, de ahí el globo. El nombre del producto es "YourAutoQA" en toda la interfaz, mientras que `CLAUDE.md` lo escribe "YouAutoQA": conviene fijar la forma correcta antes de poner el nombre en una imagen.
+
+### US-15 — Ver cómo funciona YourAutoQA antes de iniciar sesión
+
+**Requisito:** nuevo (adquisición y demostración del producto) · **Prioridad:** Should · **Fase:** v0.2
+
+**Como** visitante que aún no tiene cuenta **quiero** ver en la portada un vídeo corto y capturas de la aplicación en uso **para** entender qué hace el producto (generar un test desde Jira, el control de tests, la administración) sin registrarme ni conectar nada.
+
+**Criterios de aceptación**
+
+1. **Dado** que abro la portada sin sesión, **cuando** bajo tras la cabecera, **entonces** veo una sección "Míralo en acción" con un vídeo de 60 a 90 segundos, con póster y controles.
+2. **Dado** que el vídeo está en la página, **cuando** esta carga, **entonces** no se reproduce solo con sonido y no se descarga entero hasta que pulso reproducir (`preload="none"` o `metadata`).
+3. **Dado** que no puedo o no quiero reproducir el vídeo, **cuando** miro la sección, **entonces** veo 3 o 4 capturas con un texto corto cada una (crear un test, seguimiento con intentos, chat de aclaración, administración) que cuentan lo mismo.
+4. **Dado** que uso un lector de pantalla o no oigo, **cuando** consulto el vídeo, **entonces** hay subtítulos o una transcripción en texto.
+5. **Dado** que veo el vídeo en el móvil, **cuando** cargo la página, **entonces** se adapta al ancho sin scroll horizontal y pesa lo bastante poco para cargar con datos móviles (propuesto: menos de 5 MB).
+6. **Dado** que termino de verlo, **cuando** quiero seguir, **entonces** tengo a mano "Solicitar una demo" y "Entrar".
+7. Los datos que aparecen son de prueba (historias YAQ sobre Sauce Demo): ningún correo, nombre ni dato real de Jira es legible.
+8. El vídeo se sirve desde nuestro propio dominio (sin YouTube ni terceros), para no añadir cookies ni peticiones externas.
+9. **Dado** que la interfaz cambia, **cuando** el vídeo queda desfasado, **entonces** el archivo se sustituye sin tocar código (mismo nombre en `frontend/public`).
+
+**Notas:** sustituye a la primera versión de esta historia (demo interactiva con 3 pruebas por visitante), que se aplaza por riesgo: ejecutaría código generado por el LLM desde una ruta pública (ver *Abiertas* de `04-decisiones.md`). El código lo escribe Claude cuando Lujan aporte la grabación; la grabación se hace con la grabadora de Windows o ScreenToGif y se comprime con `ffmpeg`.
+
+### US-16 — (Futura) Probar YourAutoQA escribiendo una prueba sobre Sauce Demo
+
+**Requisito:** nuevo · **Prioridad:** Could · **Fase:** después de cerrar la red del runner
+
+**Como** visitante **quiero** escribir una prueba y ver cómo se genera y ejecuta **para** probar el producto yo mismo. Idea original: texto libre sobre saucedemo.com, máximo 3 pruebas por visitante (límite por IP en servidor), tope diario global de gasto, interruptor para apagarla, sin Jira ni sesión y con la red del runner limitada a `saucedemo.com`. Criterios completos pendientes de redactar cuando se retome.
+
+
 ## Matriz de trazabilidad
 
 Las 17 historias cubren los 9 requisitos funcionales y los 8 no funcionales; la columna Estado se actualiza al cerrar cada una según la Definition of Done.
@@ -352,6 +400,9 @@ Las 17 historias cubren los 9 requisitos funcionales y los 8 no funcionales; la 
 | TS-02 | Controlar y medir el coste | RNF-1, RNF-5 | Should | 1 y 3 | Parcial 3/4 |
 | TS-03 | Impedir commits sin lint | RNF-8 | Must | 0 | Hecho |
 | TS-04 | Validar cada PR con CI | CI/CD (sección 5) | Should | 6 | Pendiente |
+| US-14 | Reconocer YourAutoQA en la pestaña | Marca (nuevo) | Should | v0.2 | Propuesta (2026-12-17) |
+| US-15 | Ver cómo funciona antes de iniciar sesión (vídeo y capturas) | Adquisición (nuevo) | Should | v0.2 | Propuesta (2026-12-17) |
+| US-16 | (Futura) Probar escribiendo una prueba sobre Sauce Demo | Adquisición (nuevo) | Could | Tras cerrar la red del runner | Aplazada (2026-12-17) |
 
 ### Cómo leer la columna Estado
 
