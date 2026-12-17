@@ -99,3 +99,29 @@ describe('buildExplainRequest (D-77)', () => {
     expect(buildExplainRequest(state).user).toMatch(/global timeout/i);
   });
 });
+
+// D-81: tras una aclaración del usuario, el modelo puede declarar CANNOT_TEST en vez de escribir otro
+// test. Antes de preguntar no (D-42): primero hay que dar al usuario la oportunidad de explicarse.
+describe('generar con una respuesta del usuario (D-81)', () => {
+  it('sin aclaraciones, solo se puede responder con un .robot', () => {
+    expect(buildGenerateRequest(makeState({})).system).not.toMatch(/CANNOT_TEST/);
+  });
+
+  it('con una respuesta del usuario, permite CANNOT_TEST cuando confirma que no existe la función', () => {
+    const state = makeState({
+      clarifications: [
+        { role: 'agent', message: '¿La web tiene buscador?' },
+        { role: 'user', message: 'No existe' },
+      ],
+    });
+    const { system } = buildGenerateRequest(state);
+    expect(system).toMatch(/CANNOT_TEST: <short reason/);
+    expect(system).toMatch(/Spanish/);
+    expect(system).toMatch(/ONLY when/);
+  });
+
+  it('una pregunta sin respuesta todavía no habilita CANNOT_TEST', () => {
+    const state = makeState({ clarifications: [{ role: 'agent', message: '¿Buscador?' }] });
+    expect(buildGenerateRequest(state).system).not.toMatch(/CANNOT_TEST/);
+  });
+});

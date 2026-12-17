@@ -9,6 +9,7 @@ import { createNodes, type AgentDeps } from './nodes.js';
 import {
   routeAfterExplain,
   routeAfterFix,
+  routeAfterGenerate,
   routeAfterRun,
   routeAfterStoryCheck,
 } from './routing.js';
@@ -38,7 +39,11 @@ export function buildGraph(deps: AgentDeps, checkpointer: BaseCheckpointSaver = 
         ask: 'askClarification',
         abort: 'markFailed', // se agotaron las preguntas (D-42)
       })
-      .addEdge('generateTest', 'runTest')
+      // D-81: tras una respuesta del usuario, generar puede terminar en CANNOT_TEST.
+      .addConditionalEdges('generateTest', (state) => routeAfterGenerate(state), {
+        run: 'runTest',
+        abort: 'markFailed',
+      })
       // Rombo 1: la función decide y el mapa traduce su respuesta al nombre del nodo destino.
       .addConditionalEdges('runTest', (state) => routeAfterRun(state, deps.config), {
         done: 'markDone',

@@ -486,6 +486,54 @@ describe('agent graph', () => {
     expect(result.attempts.map((a) => a.id)).toEqual([1, 2, 3, 4]);
   });
 
+  // D-81: la respuesta del usuario tiene que poder cerrar el job. Antes, tras contestar "no existe",
+  // el grafo volvía a generar otro test sin poder decir "esto no se puede probar".
+  describe('CANNOT_TEST al generar tras una respuesta (D-81)', () => {
+    const sameError = fail('Test | FAIL |\nTimeoutError: locator.fill: Timeout 15000ms exceeded.');
+
+    it('si el usuario confirma que la función no existe, el job se cierra con ese motivo y no se ejecuta nada más', async () => {
+      const { runner, graph, thread } = setup(
+        [
+          code(1),
+          code(2),
+          '¿La web tiene buscador?',
+          'CANNOT_TEST: La aplicación no tiene un buscador de productos.',
+        ],
+        [sameError, sameError],
+      );
+
+      await graph.invoke(input, thread);
+      const result = await graph.invoke(new Command({ resume: 'No, no existe buscador' }), thread);
+
+      expect(result.status).toBe('fail');
+      expect(result.failureKind).toBe('cannot_test');
+      expect(result.failureReason).toBe('La aplicación no tiene un buscador de productos.');
+      expect(runner.calls).toHaveLength(2); // nada nuevo tras la respuesta
+    });
+
+    it('sin una respuesta del usuario, un CANNOT_TEST al generar no cierra el job (D-42)', async () => {
+      const { runner, graph, thread } = setup(['CANNOT_TEST: no se puede', code(2)], [pass]);
+
+      const result = await graph.invoke(input, thread);
+
+      expect(result.status).toBe('done');
+      expect(runner.calls.map((c) => c.robotCode)).toEqual([code(2)]);
+    });
+
+    it('si el usuario responde y el modelo escribe un test, se ejecuta como siempre', async () => {
+      const { runner, graph, thread } = setup(
+        [code(1), code(2), '¿La web tiene buscador?', code(3)],
+        [sameError, sameError, pass],
+      );
+
+      await graph.invoke(input, thread);
+      const result = await graph.invoke(new Command({ resume: 'Sí, arriba a la derecha' }), thread);
+
+      expect(result.status).toBe('done');
+      expect(runner.calls).toHaveLength(3);
+    });
+  });
+
   // D-77: tras clasificar cada fallo, el modelo barato lo explica en español. Solo explica: no
   // decide la ruta, que sigue siendo determinista.
   describe('explicación de cada fallo (D-77)', () => {

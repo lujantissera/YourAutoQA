@@ -46,6 +46,14 @@ export function routeAfterStoryCheck(state: AgentStateType, config: AgentConfig)
   return canAskMore(state, config) ? 'ask' : 'abort';
 }
 
+export type GenerateRoute = 'run' | 'abort';
+
+// Arista condicional tras `generateTest` (D-81): si el modelo declaró CANNOT_TEST tras la respuesta
+// del usuario, el job se cierra con su motivo; si no, se ejecuta el test generado.
+export function routeAfterGenerate(state: AgentStateType): GenerateRoute {
+  return state.failureKind === 'cannot_test' ? 'abort' : 'run';
+}
+
 export type FixRoute = 'run' | 'ask' | 'abort';
 
 // Arista condicional tras `fixTest`:

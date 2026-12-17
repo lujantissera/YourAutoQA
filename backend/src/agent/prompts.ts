@@ -77,9 +77,20 @@ export function buildStoryCheckRequest(state: AgentStateType): LlmRequest {
   };
 }
 
+// D-81: tras una respuesta del usuario el modelo puede cerrar el job en vez de escribir otro test.
+// Antes solo podía hacerlo al corregir, y después de otra ejecución fallida; la repetición del
+// fallo volvía a preguntar antes de que llegara a decidir. Solo se ofrece si el usuario ya contestó
+// (D-42): antes de eso hay que darle la oportunidad de explicarse.
+const GENERATE_CANNOT_TEST_RULE = [
+  'Exception: if <clarifications> shows the user has answered and confirmed that functionality the story needs does not exist in this application (for example the page has no search box), do not write a test.',
+  'Instead reply with a single line: CANNOT_TEST: <short reason in Spanish, in one sentence, that says what the application lacks>.',
+  'Use it ONLY when the user confirmed it. If the answer gives new information you can use, write the .robot file as usual.',
+].join('\n');
+
 export function buildGenerateRequest(state: AgentStateType): LlmRequest {
+  const answered = state.clarifications.some((c) => c.role === 'user');
   return {
-    system: GENERATE_RULES,
+    system: answered ? `${GENERATE_RULES}\n${GENERATE_CANNOT_TEST_RULE}` : GENERATE_RULES,
     user: `Write a Robot Framework test for this story.\n${describeStory(state)}`,
   };
 }
