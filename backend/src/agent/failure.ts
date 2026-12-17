@@ -42,13 +42,22 @@ export function normalizeError(logs: string): string {
   return logs.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
 }
 
+// D-79: la "firma" de un fallo es la primera línea de su mensaje, normalizada. Playwright añade debajo
+// un "Call log" con el selector que se esperaba, y el LLM cambia ese selector en cada corrección:
+// comparar el mensaje entero haría que el mismo fallo ("no aparece el elemento") nunca pareciera
+// repetido y el agente gastaría todos los intentos sin preguntar. Si el log no tiene la forma de
+// Robot (p. ej. un error de Docker) no hay primera línea fiable y se compara entero.
+export function errorSignature(logs: string): string {
+  if (!logs.includes('| FAIL |')) return normalizeError(logs);
+  const message = extractFailureMessage(logs);
+  const firstLine = message.split(/\r?\n/).find((line) => line.trim() !== '') ?? message;
+  return normalizeError(firstLine);
+}
+
 // `previousLogs` es undefined en el primer fallo: no hay nada con qué comparar.
 export function isRepeatedError(previousLogs: string | undefined, currentLogs: string): boolean {
   if (previousLogs === undefined) return false;
-  return (
-    normalizeError(extractFailureMessage(previousLogs)) ===
-    normalizeError(extractFailureMessage(currentLogs))
-  );
+  return errorSignature(previousLogs) === errorSignature(currentLogs);
 }
 
 // Robot marca el resultado de cada test con una línea "<nombre> | FAIL |" y, debajo, el mensaje
