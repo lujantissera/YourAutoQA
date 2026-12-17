@@ -71,6 +71,7 @@ export function Landing({ demoHref }: { demoHref: string | null }) {
             YourAutoQA
           </Link>
           <nav aria-label="Secciones">
+            <a href="#video">Míralo</a>
             <a href="#como-funciona">Cómo funciona</a>
             <a href="#pro">Pro</a>
             <a href="#seguridad">Seguridad</a>
@@ -149,6 +150,34 @@ export function Landing({ demoHref }: { demoHref: string | null }) {
           </figure>
         </section>
 
+        <section id="video" className="lp-section lp-wrap" aria-labelledby="lp-video">
+          <h2 id="lp-video">Míralo en acción</h2>
+          <p className="lp-section-lead">
+            Un minuto con la aplicación real: de la clave de Jira al test que pasa, la pregunta del
+            agente y el control de tu equipo.
+          </p>
+          {/* Sin autoplay y con preload="none": no se descarga hasta que se pulsa (US-15.2). El archivo
+              sale de nuestro dominio (public/demo), sin YouTube ni cookies de terceros (US-15.8). */}
+          <video
+            className="lp-video"
+            controls
+            preload="none"
+            playsInline
+            poster="/demo/yourautoqa-demo-poster.jpg"
+          >
+            <source src="/demo/yourautoqa-demo.mp4" type="video/mp4" />
+            Tu navegador no puede reproducir este vídeo.
+          </video>
+          <p className="lp-video-note">
+            Datos de prueba. Los rótulos ya van en el vídeo; también tienes la{' '}
+            <a href="/demo/yourautoqa-demo.es.vtt">transcripción en texto</a>. ¿No se reproduce?{' '}
+            <a href="/demo/yourautoqa-demo.mp4" download>
+              Descargar el vídeo
+            </a>
+            .
+          </p>
+        </section>
+
         <section id="como-funciona" className="lp-section lp-wrap" aria-labelledby="lp-how">
           <h2 id="lp-how">Cómo funciona</h2>
           <p className="lp-section-lead">
@@ -167,19 +196,21 @@ export function Landing({ demoHref }: { demoHref: string | null }) {
         <section id="pro" className="lp-section lp-wrap" aria-labelledby="lp-pro">
           <h2 id="lp-pro">Pro: más contexto y más automático</h2>
           <p className="lp-section-lead">
-            Lo que añade la opción Pro para equipos que ya tienen su propia forma de probar.
+            La aplicación completa se instala en tu servidor con tu propia clave del modelo. El plan
+            Pro añade lo siguiente, que montamos a medida para tu equipo.
           </p>
 
           <article className="lp-feature">
             <div className="lp-feature-copy">
-              <p className="lp-status" data-status="soon">
-                Próximamente
+              <p className="lp-status" data-status="pro">
+                Plan Pro · a medida
               </p>
               <h3>Conocimiento de tu empresa</h3>
               <p>
                 Sube tus manuales, flujos y tests existentes. YourAutoQA los indexa con embeddings y
                 se los entrega al modelo al escribir cada test, para que use tus pantallas, tus
-                nombres y tu forma de trabajar. Cada empresa solo accede a su propio índice.
+                nombres y tu forma de trabajar. Cada empresa solo accede a su propio índice. Lo
+                configuramos contigo.
               </p>
             </div>
             <FlowDiagram
@@ -190,13 +221,14 @@ export function Landing({ demoHref }: { demoHref: string | null }) {
 
           <article className="lp-feature">
             <div className="lp-feature-copy">
-              <p className="lp-status" data-status="soon">
-                Próximamente
+              <p className="lp-status" data-status="pro">
+                Plan Pro · a medida
               </p>
               <h3>Integración con tu CI/CD</h3>
               <p>
                 Lanza YourAutoQA desde tu pipeline: cuando una historia se cierra, genera el test,
-                lo ejecuta y publica el resultado en la pull request y en Jira.
+                lo ejecuta y publica el resultado en la pull request y en Jira. Lo configuramos con
+                tu pipeline.
               </p>
             </div>
             <FlowDiagram
