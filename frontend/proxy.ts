@@ -27,5 +27,5 @@ export const config = {
   // No se aplica a la API (/api/*, que reenvía al backend), a los archivos de Next ni a imágenes.
   // Los iconos de la pestaña (icon.svg y apple-icon) también quedan fuera: sin esto, quien aún no
   // tiene sesión recibiría el HTML del login en lugar del icono.
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|icon\\.svg|apple-icon).*)'],
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|icon\\.svg|apple-icon|demo/).*)'],
 };

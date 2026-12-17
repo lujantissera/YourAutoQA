@@ -335,6 +335,29 @@ html {
   }
 }
 
+/* ---------- Vídeo ---------- */
+.lp-video {
+  display: block;
+  width: 100%;
+  max-width: 60rem;
+  margin: 2.25rem 0 0;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.lp-video-note {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.lp-video-note a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
 /* ---------- Pro ---------- */
 .lp-feature {
   display: grid;
@@ -367,9 +390,8 @@ html {
   font-weight: 600;
 }
 
-.lp-status[data-status='soon'] {
-  color: var(--wait);
-  border-style: dashed;
+.lp-status[data-status='pro'] {
+  color: var(--accent);
 }
 
 .lp-status[data-status='ready'] {

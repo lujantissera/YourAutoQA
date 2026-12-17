@@ -400,8 +400,8 @@ Las 17 historias cubren los 9 requisitos funcionales y los 8 no funcionales; la 
 | TS-02 | Controlar y medir el coste | RNF-1, RNF-5 | Should | 1 y 3 | Parcial 3/4 |
 | TS-03 | Impedir commits sin lint | RNF-8 | Must | 0 | Hecho |
 | TS-04 | Validar cada PR con CI | CI/CD (sección 5) | Should | 6 | Pendiente |
-| US-14 | Reconocer YourAutoQA en la pestaña | Marca (nuevo) | Should | v0.2 | Propuesta (2026-12-17) |
-| US-15 | Ver cómo funciona antes de iniciar sesión (vídeo y capturas) | Adquisición (nuevo) | Should | v0.2 | Propuesta (2026-12-17) |
+| US-14 | Reconocer YourAutoQA en la pestaña | Marca (nuevo) | Should | v0.2 | Hecho en código (2026-12-17, PR de la US-14 fusionada) |
+| US-15 | Ver cómo funciona antes de iniciar sesión (vídeo y capturas) | Adquisición (nuevo) | Should | v0.2 | Parcial 7/9 (D-80; faltan el criterio 4 como pista accesible sin rótulos duplicados y revisar el 7 con el vídeo final) |
 | US-16 | (Futura) Probar escribiendo una prueba sobre Sauce Demo | Adquisición (nuevo) | Could | Tras cerrar la red del runner | Aplazada (2026-12-17) |
 
 ### Cómo leer la columna Estado

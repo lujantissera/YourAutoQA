@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.300 --> 00:00:04.800
+YourAutoQA lee tu User Story de Jira, escribe el test y lo corrige hasta que pasa
+
+00:00:05.300 --> 00:00:09.800
+Entras con la cuenta que ya tienes. Nunca guardamos contraseñas
+
+00:00:10.300 --> 00:00:13.800
+El panel te muestra de un vistazo qué necesita tu atención
+
+00:00:14.300 --> 00:00:21.800
+Escribe la clave de la historia de Jira y pulsa Generar test
+
+00:00:22.300 --> 00:00:34.800
+Si a la historia le falta información, el agente te pregunta en vez de adivinar
+
+00:00:35.300 --> 00:00:36.800
+Mientras tanto, genera el test y lo ejecuta en un entorno aislado
+
+00:00:37.300 --> 00:00:41.800
+Ves el código Robot, el log y el resultado de cada intento
+
+00:00:42.300 --> 00:00:48.800
+Tú decides quién puede qué: Admin, QA Controller o QA Executer
+
+00:00:49.300 --> 00:00:55.800
+Y en Control de tests, todo el historial con su estado
+
+00:00:56.400 --> 00:01:00.800
+YourAutoQA. Del ticket de Jira a un test que pasa. Solicita una demo.
