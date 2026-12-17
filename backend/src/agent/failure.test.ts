@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  errorSignature,
   extractFailureMessage,
   isCodeError,
   isEnvironmentFailure,
@@ -165,6 +166,47 @@ describe('isRepeatedError con logs reales de Robot', () => {
   it('es falso si el error cambia aunque todo lo demás sea igual', () => {
     const before = robotLog('Login Test', "Element 'login' not found");
     const after = robotLog('Login Test', "Element 'password' not found");
+    expect(isRepeatedError(before, after)).toBe(false);
+  });
+});
+
+// D-79: el LLM cambia el selector en cada corrección, y el Call log de Playwright lo incluye. Si se
+// compara el mensaje entero, el MISMO fallo ("no aparece el elemento") nunca parece repetido y el
+// agente gasta todos los intentos sin preguntar. Se compara solo la primera línea del error.
+const waitingFor = (selector: string): string =>
+  `TimeoutError: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('${selector}') to be visible`;
+
+describe('errorSignature (D-79)', () => {
+  it('es la primera línea del mensaje de fallo, normalizada', () => {
+    const logs = robotLog('Login', waitingFor('#search'));
+    expect(errorSignature(logs)).toBe('timeouterror: locator.waitfor: timeout #ms exceeded.');
+  });
+
+  it('con un mensaje de una sola línea es ese mensaje', () => {
+    expect(errorSignature(robotLog('Login', "Element 'id=login' not found"))).toBe(
+      "element 'id=login' not found",
+    );
+  });
+
+  it('ignora las líneas en blanco iniciales', () => {
+    expect(errorSignature(robotLog('Login', '\nTimeout agotado\nDetalle'))).toBe('timeout agotado');
+  });
+});
+
+describe('isRepeatedError cuando solo cambia el selector (D-79)', () => {
+  it('es verdadero si el error es el mismo y solo cambia el selector del Call log', () => {
+    const before = robotLog('Test', waitingFor('input[data-test="search-query"]'));
+    const after = robotLog('Test', waitingFor('input[type="search"], input#q'));
+    expect(isRepeatedError(before, after)).toBe(true);
+  });
+
+  it('es falso si la primera línea del error cambia, aunque el Call log sea igual', () => {
+    const call = "Call log:\n  - waiting for locator('#a') to be visible";
+    const before = robotLog(
+      'Test',
+      `TimeoutError: locator.waitFor: Timeout 15000ms exceeded.\n${call}`,
+    );
+    const after = robotLog('Test', `Error: strict mode violation: 2 elements\n${call}`);
     expect(isRepeatedError(before, after)).toBe(false);
   });
 });

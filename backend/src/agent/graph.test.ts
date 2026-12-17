@@ -73,6 +73,25 @@ describe('agent graph', () => {
     expect(runner.calls).toHaveLength(3);
   });
 
+  // D-79: el LLM cambia el selector en cada corrección y el Call log lo incluye; es el mismo fallo.
+  it('el mismo error con otro selector en el Call log cuenta como repetido y pregunta (D-79)', async () => {
+    const waiting = (selector: string) =>
+      fail(
+        `Test | FAIL |\nTimeoutError: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('${selector}') to be visible\n${'-'.repeat(30)}`,
+      );
+    const { runner, graph, thread } = setup(
+      [code(1), code(2), '¿La web tiene un buscador?'],
+      [waiting('input[data-test="search-query"]'), waiting('input[type="search"]')],
+    );
+
+    await graph.invoke(input, thread);
+
+    const paused = await graph.getState(thread);
+    expect(paused.values.status).toBe('awaiting_clarification');
+    expect(paused.values.question).toBe('¿La web tiene un buscador?');
+    expect(runner.calls).toHaveLength(2); // 2 ejecuciones y a preguntar, no 5
+  });
+
   it('mismo error dos veces: se pausa y pregunta; al responder reinicia el contador (US-10, US-11.3)', async () => {
     const { runner, graph, thread } = setup(
       [code(1), code(2), '¿Dónde se hace la baja del cliente?', code(3)],
