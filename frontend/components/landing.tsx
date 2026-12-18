@@ -71,8 +71,8 @@ export function Landing({ demoHref }: { demoHref: string | null }) {
             YourAutoQA
           </Link>
           <nav aria-label="Secciones">
-            <a href="#video">Míralo</a>
             <a href="#como-funciona">Cómo funciona</a>
+            <a href="#video">Míralo</a>
             <a href="#pro">Pro</a>
             <a href="#seguridad">Seguridad</a>
           </nav>
@@ -150,6 +150,21 @@ export function Landing({ demoHref }: { demoHref: string | null }) {
           </figure>
         </section>
 
+        <section id="como-funciona" className="lp-section lp-wrap" aria-labelledby="lp-how">
+          <h2 id="lp-how">Cómo funciona</h2>
+          <p className="lp-section-lead">
+            Cuatro pasos que se repiten solos hasta que el test pasa o hace falta una persona.
+          </p>
+          <ol className="lp-steps">
+            {STEPS.map((step) => (
+              <li key={step.title} className="lp-step">
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
         <section id="video" className="lp-section lp-wrap" aria-labelledby="lp-video">
           <h2 id="lp-video">Míralo en acción</h2>
           <p className="lp-section-lead">
@@ -176,21 +191,6 @@ export function Landing({ demoHref }: { demoHref: string | null }) {
             </a>
             .
           </p>
-        </section>
-
-        <section id="como-funciona" className="lp-section lp-wrap" aria-labelledby="lp-how">
-          <h2 id="lp-how">Cómo funciona</h2>
-          <p className="lp-section-lead">
-            Cuatro pasos que se repiten solos hasta que el test pasa o hace falta una persona.
-          </p>
-          <ol className="lp-steps">
-            {STEPS.map((step) => (
-              <li key={step.title} className="lp-step">
-                <h3>{step.title}</h3>
-                <p>{step.text}</p>
-              </li>
-            ))}
-          </ol>
         </section>
 
         <section id="pro" className="lp-section lp-wrap" aria-labelledby="lp-pro">

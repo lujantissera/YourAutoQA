@@ -48,7 +48,7 @@ describe('Landing (portada pública)', () => {
       expect(link).toHaveAttribute('href', expect.stringMatching(/^mailto:/));
   });
 
-  it('enseña un vídeo de la aplicación antes de los pasos, sin reproducirse solo', () => {
+  it('enseña un vídeo de la aplicación después de los pasos, sin reproducirse solo', () => {
     render(<Landing demoHref={null} />);
 
     const section = screen.getByRole('region', { name: 'Míralo en acción' });
@@ -69,7 +69,7 @@ describe('Landing (portada pública)', () => {
     );
 
     const steps = screen.getByRole('region', { name: 'Cómo funciona' });
-    expect(section.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(section.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
   it('ofrece el vídeo como enlace por si el navegador no lo reproduce', () => {
